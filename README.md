@@ -85,6 +85,14 @@ Example:
 The saved HTML file from the staff form uses the same naming pattern:
 `Name_StaffNo._explanation letter.html`
 
+### Mobile admin use
+`admin.html` works on a phone:
+- Large touch-friendly buttons
+- Submissions table scrolls sideways
+- Comments field expands as you type
+- Supervisor and Manager signature pads accept finger input
+- **Back to list** returns to the submissions table
+
 ## A4 printing
 - The Data Integrity Error Description, Explanation, and Supervisor's Comments fields grow while typing.
 - Before printing or PDF export, the form switches to fixed A4-sized boxes and automatically reduces the text size so the whole letter fits on one A4 page.

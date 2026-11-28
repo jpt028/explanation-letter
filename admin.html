@@ -30,9 +30,23 @@
     #review-comments { width: 100%; min-height: 90px; overflow: hidden; resize: none; margin-top: 6px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; padding: 8px; }
     .sig-canvas { display: block; width: 100%; max-width: 420px; height: 120px; margin-top: 6px; border-bottom: 1px solid #000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
     .sig-caption { font-size: 12px; margin-top: 4px; }
-    .clear-btn, .btn-review, .btn-copy, .btn-open { padding: 3px 10px; font-size: 11px; cursor: pointer; background: #607d8b; color: #fff; border: none; border-radius: 4px; }
+    .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-back { padding: 3px 10px; font-size: 11px; cursor: pointer; background: #607d8b; color: #fff; border: none; border-radius: 4px; }
     .save-btn { padding: 10px 16px; margin-top: 14px; background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
     .review-img { max-width: 220px; max-height: 70px; border: 1px solid #ddd; }
+
+    @media (max-width: 700px) {
+        body { padding: 10px; }
+        h1 { font-size: 20px; }
+        .panel, .review { padding: 12px; }
+        .login input, .panel input[type="file"], #review-comments { width: 100%; font-size: 16px; }
+        .panel button, .actions button, .save-btn { width: 100%; min-height: 44px; margin: 0 0 8px 0; padding: 12px; font-size: 16px; }
+        .link-input { width: 100%; font-size: 16px; }
+        table { font-size: 11px; }
+        .thumb, .review-img { max-width: 100%; }
+        .sig-canvas { max-width: none; height: 140px; }
+        .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-back { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+        #tableWrap, #rosterWrap { -webkit-overflow-scrolling: touch; }
+    }
 
     #pdfSheet { position: absolute; left: -10000px; top: 0; width: 210mm; height: 297mm; padding: 12mm; background: #fff; z-index: -1; font-family: Arial, Helvetica, sans-serif; color: #000; overflow: hidden; }
     #pdfSheet .pdf-logo { display: block; width: 30mm; margin-bottom: 3mm; }
@@ -83,6 +97,7 @@
 
 <div id="editor" class="review hidden">
     <h2>Review Submission</h2>
+    <button type="button" id="btn-back-to-list" class="btn-back">Back to list</button>
     <div id="reviewInfo"></div>
 
     <div class="review-label">Supervisor's Comments</div>
@@ -818,6 +833,10 @@ document.getElementById('rows').addEventListener('click', function (event) {
     if (target) openReview(parseInt(target.getAttribute('data-index'), 10));
 });
 
+document.getElementById('btn-back-to-list').addEventListener('click', function () {
+    document.getElementById('editor').classList.add('hidden');
+    document.getElementById('tableWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 document.getElementById('btnLoad').addEventListener('click', loadRows);
 document.getElementById('btnLoadRoster').addEventListener('click', loadRoster);
 document.getElementById('btnReloadRoster').addEventListener('click', loadRoster);
