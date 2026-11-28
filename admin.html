@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Explanation Letters - Admin</title>
 <style>
     * { box-sizing: border-box; }
@@ -72,6 +75,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128d</div>
 <div id="status"></div>
 
 <div class="login panel" id="loginBox">
@@ -177,7 +181,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128c"></script>
+<script src="config.js?v=20261128d"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -332,7 +336,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128c';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128d';
 }
 
 function renderRoster(rows) {
