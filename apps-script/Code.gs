@@ -15,15 +15,21 @@ var SHEET_NAME = 'Submissions';
 var ADMIN_PASSWORD = 'CHANGE_THIS_PASSWORD';
 
 function doGet(e) {
-  var action = e && e.parameter ? e.parameter.action : '';
+  var params = e && e.parameter ? e.parameter : {};
+  var callback = params.callback || '';
+  var action = params.action || '';
+  var result;
   if (action === 'list') {
-    var password = e.parameter.password || '';
+    var password = params.password || '';
     if (password !== ADMIN_PASSWORD) {
-      return output({ ok: false, error: 'Incorrect password.' });
+      result = { ok: false, error: 'Incorrect password.' };
+    } else {
+      result = { ok: true, rows: readRows() };
     }
-    return output({ ok: true, rows: readRows() });
+  } else {
+    result = { ok: true, message: 'Explanation Letter endpoint is active.' };
   }
-  return output({ ok: true, message: 'Explanation Letter endpoint is active.' });
+  return jsonp(result, callback);
 }
 
 function doPost(e) {
@@ -75,8 +81,15 @@ function readRows() {
 
 function output(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON)
-    .setHeader('Access-Control-Allow-Origin', '*')
-    .setHeader('Access-Control-Allow-Methods', 'GET, POST')
-    .setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function jsonp(obj, callback) {
+  var text = JSON.stringify(obj);
+  if (callback && /^[A-Za-z0-9_]+$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + text + ')')
+      .setMimeType('text/javascript');
+  }
+  return ContentService.createTextOutput(text)
+    .setMimeType(ContentService.MimeType.JSON);
 }

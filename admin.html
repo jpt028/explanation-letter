@@ -79,6 +79,20 @@ function renderTable(rows) {
     document.getElementById('rows').innerHTML = html;
 }
 
+function handleData(data) {
+    if (!data.ok) {
+        setStatus(data.error || 'Access denied.');
+        return;
+    }
+    allRows = data.rows || [];
+    renderTable(allRows);
+    document.getElementById('count').textContent = allRows.length + ' submission(s)';
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('actions').classList.remove('hidden');
+    document.getElementById('tableWrap').classList.remove('hidden');
+    setStatus('');
+}
+
 function loadRows() {
     if (!window.EXPLANATION_CONFIG ||
         !EXPLANATION_CONFIG.appsScriptUrl ||
@@ -87,35 +101,34 @@ function loadRows() {
         return;
     }
     var password = document.getElementById('password').value;
+    var callback = 'explainCallback_' + new Date().getTime();
+    window[callback] = function (data) {
+        clearTimeout(timer);
+        handleData(data);
+        delete window[callback];
+        if (script.parentNode) script.parentNode.removeChild(script);
+    };
     var url = EXPLANATION_CONFIG.appsScriptUrl +
         '?action=list&password=' + encodeURIComponent(password) +
+        '&callback=' + encodeURIComponent(callback) +
         '&_=' + new Date().getTime();
     setStatus('Loading...');
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', url, true);
-    xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) return;
-        if (xhr.status !== 200) {
-            setStatus('Could not reach the server. Status: ' + xhr.status);
-            return;
-        }
-        var data;
-        try { data = JSON.parse(xhr.responseText); }
-        catch (err) { setStatus('Invalid server response.'); return; }
-        if (!data.ok) {
-            setStatus(data.error || 'Access denied.');
-            return;
-        }
-        allRows = data.rows || [];
-        renderTable(allRows);
-        document.getElementById('count').textContent = allRows.length + ' submission(s)';
-        document.getElementById('loginBox').classList.add('hidden');
-        document.getElementById('actions').classList.remove('hidden');
-        document.getElementById('tableWrap').classList.remove('hidden');
-        setStatus('');
+    var script = document.createElement('script');
+    script.src = url;
+    script.onerror = function () {
+        clearTimeout(timer);
+        setStatus('Could not reach the server.');
+        delete window[callback];
+        if (script.parentNode) script.parentNode.removeChild(script);
     };
-    xhr.onerror = function () { setStatus('Could not reach the server.'); };
-    xhr.send();
+    var timer = setTimeout(function () {
+        if (window[callback]) {
+            setStatus('Request timed out.');
+            delete window[callback];
+            if (script.parentNode) script.parentNode.removeChild(script);
+        }
+    }, 20000);
+    document.body.appendChild(script);
 }
 
 function csvCell(value) {
