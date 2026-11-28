@@ -46,6 +46,7 @@ Live links:
    - `Staff No.`
    - `Name`
    - `Shift`
+   - Optional: `Data Integrity Error Description`
 
    The first row may be a header. Extra columns are ignored.
 
@@ -54,6 +55,11 @@ Live links:
    - Leave it blank if you want each staff member to type their own subject.
    - The saved subject is added automatically to every personal link and to forms opened by Staff No. lookup.
    - If a staff member changes the subject, their change is kept.
+6. For each staff member, type their own error description in **Data Integrity Error Description**, then click **Save error**.
+   - You can also type several descriptions and click **Save all error descriptions**.
+   - Each saved description appears automatically only in that staff member's personal form.
+   - Staff can still edit the description if needed.
+   - Re-uploading the roster keeps saved descriptions and personal Link IDs for matching Staff No. values.
 
 The admin page will show each staff member with a **personal link** like:
 `https://jpt028.github.io/explanation-letter/index.html?sid=...`
@@ -61,13 +67,13 @@ The admin page will show each staff member with a **personal link** like:
 Use **Copy** or **Open** to get that staff member's link.
 
 ### 2. Prepare and send the form
-- Open a staff member's personal link. Their **Name**, **Shift**, and saved **Subject** are filled automatically.
-- You can also open the normal form and type a **Staff No.**; the **Name**, **Shift**, and saved **Subject** will be looked up from the uploaded roster.
-- **Subject** stays blank only if no default subject was saved.
+- Open a staff member's personal link. Their **Name**, **Shift**, saved **Subject**, and saved **Data Integrity Error Description** are filled automatically.
+- You can also open the normal form and type a **Staff No.**; the **Name**, **Shift**, saved **Subject**, and saved **Data Integrity Error Description** will be looked up from the uploaded roster.
+- **Subject** and **Data Integrity Error Description** stay blank only if nothing was saved for that staff member.
 - Send the personal link to that staff member.
 
 ### 3. Staff complete the form
-- Staff fill in the Data Integrity Error Description and Explanation. The subject is already filled if you saved a default subject.
+- Staff check the prefilled Data Integrity Error Description and fill in the Explanation. The subject is already filled if you saved a default subject.
 - Staff draw their signature with touch or mouse. Supervisor and Manager signature fields are no longer shown to staff.
 - Staff tap **Submit** once. The button becomes disabled and a large **SUBMITTED** confirmation appears, so repeated taps do not create duplicate submissions.
 
@@ -109,4 +115,4 @@ The saved HTML file from the staff form uses the same naming pattern:
 - Anyone with a form link can submit, but only you can view submissions through the admin page.
 - If you redeploy the Apps Script and get a new `/exec` URL, update `config.js` and push again.
 - Editing an Apps Script deployment does not update old URLs. Always create a new deployment and use the new URL.
-- Roster links, default subject, deleting duplicate submissions, and clearing saved signatures all require the latest `apps-script/Code.gs` deployment.
+- Roster links, default subject, per-staff error descriptions, deleting duplicate submissions, and clearing saved signatures all require the latest `apps-script/Code.gs` deployment.
