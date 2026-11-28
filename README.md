@@ -36,8 +36,8 @@
 Live links:
 - Staff form: https://jpt028.github.io/explanation-letter/
 - Admin page: https://jpt028.github.io/explanation-letter/admin.html
-- Latest cache-busted staff form: https://jpt028.github.io/explanation-letter/?v=20261128j
-- Latest cache-busted admin page: https://jpt028.github.io/explanation-letter/admin.html?v=20261128j
+- Latest cache-busted staff form: https://jpt028.github.io/explanation-letter/?v=20261128k
+- Latest cache-busted admin page: https://jpt028.github.io/explanation-letter/admin.html?v=20261128k
 
 Use the cache-busted links when opening the site after a new update. The admin page also shows its version number near the top.
 
@@ -85,8 +85,9 @@ Use **Copy** or **Open** to get that staff member's link.
 - Staff tap **Submit** once. The button becomes disabled and a large **SUBMITTED** confirmation appears, so repeated taps do not create duplicate submissions.
 
 ### 4. Review, sign, and save the PDF
-1. On the admin page, click **Load submissions**.
-2. Click **Review / Sign** on a submission.
+1. On the admin page, click **Load submissions**. The roster is loaded at the same time.
+2. After you are logged in, use **Refresh all** to check for new submissions and roster changes without reloading the whole page. A full browser refresh returns you to the login screen because the password is intentionally not saved.
+3. Click **Review / Sign** on a submission.
 3. Type supervisor comments.
 4. Draw the Supervisor's Signature and/or Manager's Signature by touch. The pads are active on phones and tablets.
 5. If an old/wrong saved signature is shown, tap **Remove saved signature** for that field before saving.

@@ -85,7 +85,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128j</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128k</div>
 <div id="status"></div>
 
 <div class="login panel" id="loginBox">
@@ -114,6 +114,7 @@
 </div>
 
 <div class="actions hidden" id="actions">
+    <button type="button" id="btnRefresh" class="secondary">Refresh all</button>
     <button type="button" id="btnCsv">Export CSV</button>
     <span id="count"></span>
 </div>
@@ -209,7 +210,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128j"></script>
+<script src="config.js?v=20261128k"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -364,7 +365,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128j';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128k';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
@@ -415,6 +416,7 @@ function handleData(data) {
     document.getElementById('tableWrap').classList.remove('hidden');
     setStatus('');
     loadSettings();
+    loadRoster();
 }
 
 function handleRosterData(data) {
@@ -1185,6 +1187,7 @@ document.getElementById('btn-back-to-list').addEventListener('click', function (
     document.getElementById('tableWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 document.getElementById('btnLoad').addEventListener('click', loadRows);
+document.getElementById('btnRefresh').addEventListener('click', loadRows);
 document.getElementById('btnLoadRoster').addEventListener('click', loadRoster);
 document.getElementById('btnReloadRoster').addEventListener('click', loadRoster);
 document.getElementById('rosterFile').addEventListener('change', handleRosterFile);
