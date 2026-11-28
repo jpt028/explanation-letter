@@ -85,7 +85,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128g</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128h</div>
 <div id="status"></div>
 
 <div class="login panel" id="loginBox">
@@ -209,7 +209,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128g"></script>
+<script src="config.js?v=20261128h"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -364,7 +364,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128g';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128h';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
