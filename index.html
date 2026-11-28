@@ -530,7 +530,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 //# sourceMappingURL=jspdf.umd.min.js.map
 </script>
 
-<script src="config.js?v=20261128b"></script>
+<script src="config.js?v=20261128g"></script>
 <script>
 function setupSignaturePad(canvasId) {
     var canvas = document.getElementById(canvasId);
@@ -692,6 +692,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.clear-btn'), function (
 });
 
 var staffLinkId = getQueryParam('sid');
+var staffErrorFromLink = getQueryParam('err');
 var subjectTouched = false;
 var dataIntegrityTouched = false;
 
@@ -841,6 +842,9 @@ Array.prototype.forEach.call(document.querySelectorAll('textarea.field'), functi
 window.addEventListener('beforeprint', enterOutputMode);
 window.addEventListener('afterprint', exitOutputMode);
 
+if (staffErrorFromLink) {
+    applyDefaultDataIntegrity(staffErrorFromLink);
+}
 if (staffLinkId) {
     lookupStaff({ action: 'lookup', id: staffLinkId });
 }
