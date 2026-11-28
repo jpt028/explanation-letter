@@ -319,7 +319,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '');
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128';
 }
 
 function renderRoster(rows) {
