@@ -20,6 +20,16 @@
     .actions button { padding: 8px 14px; cursor: pointer; }
     #tableWrap { overflow-x: auto; }
     .hidden { display: none; }
+    .review { max-width: 760px; margin-top: 18px; padding: 16px; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; }
+    .review h2 { margin-top: 0; font-size: 18px; }
+    .review-label { font-weight: bold; font-size: 13px; margin-top: 12px; }
+    .review-value { white-space: pre-wrap; font-size: 14px; background: #fafafa; padding: 8px; border: 1px solid #eee; }
+    #review-comments { width: 100%; height: 90px; margin-top: 6px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; padding: 8px; }
+    .sig-canvas { display: block; width: 100%; max-width: 420px; height: 120px; margin-top: 6px; border-bottom: 1px solid #000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+    .sig-caption { font-size: 12px; margin-top: 4px; }
+    .clear-btn { padding: 3px 10px; font-size: 11px; cursor: pointer; }
+    .save-btn { padding: 10px 16px; margin-top: 14px; background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .review-img { max-width: 220px; max-height: 70px; border: 1px solid #ddd; }
 </style>
 </head>
 <body>
@@ -37,6 +47,28 @@
 </div>
 
 <div id="tableWrap" class="hidden"><table id="rows"></table></div>
+
+<div id="editor" class="review hidden">
+    <h2>Review Submission</h2>
+    <div id="reviewInfo"></div>
+
+    <div class="review-label">Supervisor's Comments</div>
+    <textarea id="review-comments"></textarea>
+
+    <div class="review-label">Supervisor's Signature (optional, touch to draw)</div>
+    <canvas id="review-supervisor-signature" class="sig-canvas"></canvas>
+    <div class="sig-caption">
+        <button type="button" class="clear-btn" data-canvas="review-supervisor-signature">Clear</button>
+    </div>
+
+    <div class="review-label">Manager's Signature (touch to draw)</div>
+    <canvas id="review-manager-signature" class="sig-canvas"></canvas>
+    <div class="sig-caption">
+        <button type="button" class="clear-btn" data-canvas="review-manager-signature">Clear</button>
+    </div>
+
+    <button type="button" id="btn-save-review" class="save-btn">Save Review</button>
+</div>
 
 <script src="config.js"></script>
 <script>
@@ -57,11 +89,11 @@ function escapeHtml(value) {
 function renderTable(rows) {
     var headers = ['Timestamp', 'Name', 'Staff No.', 'Shift', 'Subject',
         'Data Integrity Error Description', 'Explanation', 'Staff Signature',
-        'Supervisor Comments', 'Supervisor Signature', 'Manager Signature'];
+        'Supervisor Comments', 'Supervisor Signature', 'Manager Signature', 'Review'];
     var html = '<thead><tr>';
     headers.forEach(function (h) { html += '<th>' + escapeHtml(h) + '</th>'; });
     html += '</tr></thead><tbody>';
-    rows.forEach(function (row) {
+    rows.forEach(function (row, index) {
         html += '<tr>';
         var textCols = [0, 2, 3, 4, 5, 6, 7, 9];
         textCols.forEach(function (idx) {
@@ -73,6 +105,7 @@ function renderTable(rows) {
                 ? '<img class="thumb" src="' + src + '">'
                 : '') + '</td>';
         });
+        html += '<td><button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button></td>';
         html += '</tr>';
     });
     html += '</tbody>';
@@ -131,6 +164,250 @@ function loadRows() {
     document.body.appendChild(script);
 }
 
+function setupReviewPad(canvasId) {
+    var canvas = document.getElementById(canvasId);
+    var ctx = canvas.getContext('2d');
+    var strokes = [];
+    var current = null;
+    var drawing = false;
+
+    function applyStyle() {
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#000';
+    }
+
+    function redraw() {
+        var ratio = Math.max(window.devicePixelRatio || 1, 1);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, canvas.width / ratio, canvas.height / ratio);
+        applyStyle();
+        strokes.forEach(function (stroke) {
+            if (!stroke.length) return;
+            ctx.beginPath();
+            ctx.moveTo(stroke[0].x, stroke[0].y);
+            if (stroke.length === 1) {
+                ctx.lineTo(stroke[0].x + 0.1, stroke[0].y + 0.1);
+            } else {
+                for (var i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+            }
+            ctx.stroke();
+        });
+    }
+
+    function resize() {
+        var ratio = Math.max(window.devicePixelRatio || 1, 1);
+        var rect = canvas.getBoundingClientRect();
+        var w = Math.max(1, Math.round(rect.width * ratio));
+        var h = Math.max(1, Math.round(rect.height * ratio));
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+        }
+        redraw();
+    }
+
+    function local(x, y) {
+        var rect = canvas.getBoundingClientRect();
+        return { x: x - rect.left, y: y - rect.top };
+    }
+
+    function start(x, y) {
+        drawing = true;
+        var p = local(x, y);
+        current = [p];
+        strokes.push(current);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + 0.1, p.y + 0.1);
+        ctx.stroke();
+    }
+
+    function move(x, y) {
+        if (!drawing || !current) return;
+        var p = local(x, y);
+        current.push(p);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+    }
+
+    function stop() {
+        drawing = false;
+        current = null;
+    }
+
+    if (window.PointerEvent) {
+        canvas.addEventListener('pointerdown', function (event) {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            event.preventDefault();
+            try { canvas.setPointerCapture(event.pointerId); } catch (err) {}
+            start(event.clientX, event.clientY);
+        }, { passive: false });
+        canvas.addEventListener('pointermove', function (event) {
+            if (!drawing) return;
+            event.preventDefault();
+            move(event.clientX, event.clientY);
+        }, { passive: false });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+            canvas.addEventListener(type, function (event) {
+                if (!drawing) return;
+                event.preventDefault();
+                stop();
+            }, { passive: false });
+        });
+    } else {
+        canvas.addEventListener('touchstart', function (event) {
+            event.preventDefault();
+            var touch = event.changedTouches[0];
+            start(touch.clientX, touch.clientY);
+        }, { passive: false });
+        canvas.addEventListener('touchmove', function (event) {
+            if (!drawing) return;
+            event.preventDefault();
+            var touch = event.changedTouches[0];
+            move(touch.clientX, touch.clientY);
+        }, { passive: false });
+        ['touchend', 'touchcancel'].forEach(function (type) {
+            canvas.addEventListener(type, function (event) {
+                event.preventDefault();
+                stop();
+            }, { passive: false });
+        });
+        canvas.addEventListener('mousedown', function (event) {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            start(event.clientX, event.clientY);
+        });
+        window.addEventListener('mousemove', function (event) {
+            if (!drawing) return;
+            move(event.clientX, event.clientY);
+        });
+        window.addEventListener('mouseup', stop);
+    }
+
+    canvas.clearPad = function () {
+        strokes.length = 0;
+        current = null;
+        drawing = false;
+        redraw();
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    window.addEventListener('load', resize);
+}
+
+function compactSignature(canvas) {
+    var temp = document.createElement('canvas');
+    var maxW = 600;
+    var maxH = 140;
+    var ratio = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+    temp.width = Math.max(1, Math.round(canvas.width * ratio));
+    temp.height = Math.max(1, Math.round(canvas.height * ratio));
+    var ctx = temp.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, temp.width, temp.height);
+    ctx.drawImage(canvas, 0, 0, temp.width, temp.height);
+    return temp.toDataURL('image/jpeg', 0.75);
+}
+
+var currentReviewIndex = -1;
+
+function openReview(index) {
+    currentReviewIndex = index;
+    var row = allRows[index];
+    var fields = [
+        ['Name', 2], ['Staff No.', 3], ['Shift', 4], ['Subject', 5],
+        ['Data Integrity Error Description', 6], ['Explanation', 7]
+    ];
+    var html = '';
+    fields.forEach(function (field) {
+        html += '<div class="review-label">' + escapeHtml(field[0]) + '</div>' +
+            '<div class="review-value">' + escapeHtml(row[field[1]] || '') + '</div>';
+    });
+    [['Staff Signature', 8], ['Existing Supervisor Signature', 10], ['Existing Manager Signature', 11]].forEach(function (field) {
+        var src = String(row[field[1]] || '');
+        html += '<div class="review-label">' + escapeHtml(field[0]) + '</div>';
+        html += src.indexOf('data:image') === 0
+            ? '<img class="review-img" src="' + src + '">'
+            : '<div class="review-value">None</div>';
+    });
+    document.getElementById('reviewInfo').innerHTML = html;
+    document.getElementById('review-comments').value = row[9] || '';
+    document.getElementById('review-supervisor-signature').clearPad();
+    document.getElementById('review-manager-signature').clearPad();
+    document.getElementById('editor').classList.remove('hidden');
+    window.dispatchEvent(new Event('resize'));
+    document.getElementById('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function saveReview() {
+    if (currentReviewIndex < 0) {
+        setStatus('Select a submission first.');
+        return;
+    }
+    var row = allRows[currentReviewIndex];
+    var payload = {
+        action: 'update',
+        id: row[12],
+        comments: document.getElementById('review-comments').value,
+        supervisorSignature: compactSignature(document.getElementById('review-supervisor-signature')),
+        managerSignature: compactSignature(document.getElementById('review-manager-signature'))
+    };
+    setStatus('Saving review...');
+    function done(ok) {
+        setStatus(ok ? 'Review saved.' : 'Could not save review.');
+        if (ok) {
+            setTimeout(function () { loadRows(); }, 1200);
+        }
+    }
+    function xhrFallback() {
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', EXPLANATION_CONFIG.appsScriptUrl, true);
+            xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) done(xhr.status === 200);
+            };
+            xhr.onerror = function () { done(false); };
+            xhr.send(JSON.stringify(payload));
+        } catch (err) {
+            done(false);
+        }
+    }
+    if (window.fetch) {
+        fetch(EXPLANATION_CONFIG.appsScriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload)
+        }).then(function () { done(true); }).catch(xhrFallback);
+    } else {
+        xhrFallback();
+    }
+}
+
+setupReviewPad('review-supervisor-signature');
+setupReviewPad('review-manager-signature');
+
+Array.prototype.forEach.call(document.querySelectorAll('.clear-btn'), function (button) {
+    button.addEventListener('click', function () {
+        document.getElementById(button.getAttribute('data-canvas')).clearPad();
+    });
+});
+
+document.getElementById('rows').addEventListener('click', function (event) {
+    var target = event.target;
+    while (target && target !== this && !(target.className && target.className.indexOf('btn-review') > -1)) {
+        target = target.parentNode;
+    }
+    if (target && target.className && target.className.indexOf('btn-review') > -1) {
+        openReview(parseInt(target.getAttribute('data-index'), 10));
+    }
+});
+
 function csvCell(value) {
     var text = String(value == null ? '' : value).replace(/\r?\n/g, ' ');
     return '"' + text.replace(/"/g, '""') + '"';
@@ -159,6 +436,7 @@ function exportCsv() {
 
 document.getElementById('btnLoad').addEventListener('click', loadRows);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
+document.getElementById('btn-save-review').addEventListener('click', saveReview);
 </script>
 </body>
 </html>

@@ -688,6 +688,20 @@ function printForm() {
 })();
 
 
+function compactSignature(canvas) {
+    var temp = document.createElement('canvas');
+    var maxW = 600;
+    var maxH = 140;
+    var ratio = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+    temp.width = Math.max(1, Math.round(canvas.width * ratio));
+    temp.height = Math.max(1, Math.round(canvas.height * ratio));
+    var ctx = temp.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, temp.width, temp.height);
+    ctx.drawImage(canvas, 0, 0, temp.width, temp.height);
+    return temp.toDataURL('image/jpeg', 0.75);
+}
+
 function submitToSheet() {
     if (!window.EXPLANATION_CONFIG ||
         !EXPLANATION_CONFIG.appsScriptUrl ||
@@ -703,9 +717,9 @@ function submitToSheet() {
         dataIntegrity: document.getElementById('f-data-integrity').value,
         explanation: document.getElementById('f-explanation').value,
         comments: document.getElementById('f-comments').value,
-        staffSignature: document.getElementById('staff-signature').toDataURL('image/png'),
-        supervisorSignature: document.getElementById('supervisor-signature').toDataURL('image/png'),
-        managerSignature: document.getElementById('manager-signature').toDataURL('image/png'),
+        staffSignature: compactSignature(document.getElementById('staff-signature')),
+        supervisorSignature: compactSignature(document.getElementById('supervisor-signature')),
+        managerSignature: compactSignature(document.getElementById('manager-signature')),
         submittedAt: new Date().toISOString()
     };
     showMessage('Submitting...');

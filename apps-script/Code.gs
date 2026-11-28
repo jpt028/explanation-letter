@@ -32,18 +32,43 @@ function doGet(e) {
   return jsonp(result, callback);
 }
 
+function ensureSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      'Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
+      'Data Integrity Error Description', 'Explanation', 'Staff Signature',
+      'Supervisor Comments', 'Supervisor Signature', 'Manager Signature',
+      'ID', 'Reviewed At'
+    ]);
+  } else if (sheet.getRange(1, 14).getValue() === '') {
+    sheet.getRange(1, 14).setValue('Reviewed At');
+  }
+  return sheet;
+}
+
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName(SHEET_NAME);
-    if (!sheet) {
-      sheet = ss.insertSheet(SHEET_NAME);
-      sheet.appendRow([
-        'Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
-        'Data Integrity Error Description', 'Explanation', 'Staff Signature',
-        'Supervisor Comments', 'Supervisor Signature', 'Manager Signature', 'ID'
-      ]);
+    var sheet = ensureSheet();
+    if (payload.action === 'update') {
+      var last = sheet.getLastRow();
+      for (var r = 2; r <= last; r++) {
+        if (String(sheet.getRange(r, 13).getValue()) === String(payload.id || '')) {
+          sheet.getRange(r, 10).setValue(payload.comments || '');
+          if (payload.supervisorSignature) {
+            sheet.getRange(r, 11).setValue(payload.supervisorSignature);
+          }
+          if (payload.managerSignature) {
+            sheet.getRange(r, 12).setValue(payload.managerSignature);
+          }
+          sheet.getRange(r, 14).setValue(new Date());
+          return output({ ok: true, id: payload.id });
+        }
+      }
+      return output({ ok: false, error: 'Submission not found.' });
     }
     var id = Utilities.getUuid();
     sheet.appendRow([
@@ -59,7 +84,8 @@ function doPost(e) {
       payload.comments || '',
       payload.supervisorSignature || '',
       payload.managerSignature || '',
-      id
+      id,
+      ''
     ]);
     return output({ ok: true, id: id });
   } catch (err) {
@@ -71,7 +97,7 @@ function readRows() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 13);
+  var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 14);
   return range.getValues().map(function (row) {
     return row.map(function (cell) {
       return cell instanceof Date ? cell.toISOString() : cell;
