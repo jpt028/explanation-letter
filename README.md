@@ -111,6 +111,7 @@ The saved HTML file from the staff form uses the same naming pattern:
 ## A4 printing
 - The Data Integrity Error Description, Explanation, and Supervisor's Comments fields grow while typing.
 - Before printing or PDF export, the form switches to fixed A4-sized boxes and automatically reduces the text size so the whole letter fits on one A4 page.
+- Signature pads redraw each stroke once with a fixed 2.4 px line width, round caps, and round joins, so the line thickness stays even throughout the signature.
 - Signatures are saved as PNG images and placed in the PDF with their original aspect ratio, so the line thickness stays even and is not stretched.
 
 ## Notes

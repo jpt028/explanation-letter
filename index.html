@@ -530,7 +530,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 //# sourceMappingURL=jspdf.umd.min.js.map
 </script>
 
-<script src="config.js?v=20261128h"></script>
+<script src="config.js?v=20261128i"></script>
 <script>
 function setupSignaturePad(canvasId) {
     var canvas = document.getElementById(canvasId);
@@ -590,18 +590,14 @@ function setupSignaturePad(canvasId) {
         var p = localPoint(clientX, clientY);
         current = [p];
         strokes.push(current);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + 0.1, p.y + 0.1);
-        ctx.stroke();
+        redraw();
     }
 
     function move(clientX, clientY) {
         if (!drawing || !current) return;
         var p = localPoint(clientX, clientY);
         current.push(p);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
+        redraw();
     }
 
     function stop() {
