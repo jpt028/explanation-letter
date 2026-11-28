@@ -33,7 +33,7 @@
     .dialog p { font-size: 14px; color: #444; margin: 0 0 18px; }
     .dialog button { min-width: 140px; min-height: 44px; background: #2c3e50; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
     .link-input { width: 280px; max-width: 100%; font-size: 11px; padding: 4px; }
-    .roster-error-input { width: 260px; max-width: 100%; min-height: 64px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; padding: 5px; resize: vertical; }
+    .roster-error-input { width: 100%; min-width: 220px; max-width: 360px; min-height: 56px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; padding: 5px; resize: none; overflow: hidden; overflow-wrap: anywhere; }
     .review { max-width: 760px; margin-top: 18px; padding: 16px; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; }
     .review h2 { margin-top: 0; font-size: 18px; }
     .review-label { font-weight: bold; font-size: 13px; margin-top: 12px; }
@@ -57,6 +57,7 @@
         .login input, .panel input[type="file"], #default-subject, #review-comments { width: 100%; font-size: 16px; }
         .panel button, .actions button, .save-btn { width: 100%; min-height: 44px; margin: 0 0 8px 0; padding: 12px; font-size: 16px; }
         .link-input { width: 100%; font-size: 16px; }
+        .roster-error-input { min-width: 220px; font-size: 16px; }
         table { font-size: 11px; }
         .thumb, .review-img { max-width: 100%; }
         .sig-canvas { max-width: none; height: 140px; }
@@ -83,7 +84,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128e</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128f</div>
 <div id="status"></div>
 
 <div class="login panel" id="loginBox">
@@ -198,7 +199,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128e"></script>
+<script src="config.js?v=20261128f"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -353,7 +354,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128e';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128f';
 }
 
 function renderRoster(rows) {
@@ -378,6 +379,12 @@ function renderRoster(rows) {
     });
     html += '</tbody>';
     document.getElementById('rosterRows').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('.roster-error-input'), autoGrowRosterError);
+}
+
+function autoGrowRosterError(field) {
+    field.style.height = 'auto';
+    field.style.height = (field.scrollHeight + 2) + 'px';
 }
 
 function handleData(data) {
@@ -404,10 +411,10 @@ function handleRosterData(data) {
     }
     allRoster = data.rows || [];
     adminPassword = document.getElementById('password').value || adminPassword;
-    renderRoster(allRoster);
     document.getElementById('loginBox').classList.add('hidden');
     document.getElementById('rosterPanel').classList.remove('hidden');
     document.getElementById('rosterWrap').classList.remove('hidden');
+    renderRoster(allRoster);
     setRosterStatus(allRoster.length + ' staff member(s) loaded.');
     loadSettings();
 }
@@ -649,6 +656,12 @@ function findButton(target, className, root) {
     }
     return null;
 }
+
+document.getElementById('rosterRows').addEventListener('input', function (event) {
+    if (event.target && String(event.target.className || '').indexOf('roster-error-input') > -1) {
+        autoGrowRosterError(event.target);
+    }
+});
 
 document.getElementById('rosterRows').addEventListener('click', function (event) {
     var saveButton = findButton(event.target, 'btn-save-error', this);
@@ -1108,6 +1121,9 @@ setupReviewPad('review-supervisor-signature');
 setupReviewPad('review-manager-signature');
 
 document.getElementById('review-comments').addEventListener('input', autoGrowComments);
+window.addEventListener('resize', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.roster-error-input'), autoGrowRosterError);
+});
 
 Array.prototype.forEach.call(document.querySelectorAll('.clear-btn[data-canvas]'), function (button) {
     button.addEventListener('click', function () {

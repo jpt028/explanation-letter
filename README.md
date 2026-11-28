@@ -57,6 +57,7 @@ Live links:
    - If a staff member changes the subject, their change is kept.
 6. For each staff member, type their own error description in **Data Integrity Error Description**, then click **Save error**.
    - You can also type several descriptions and click **Save all error descriptions**.
+   - The description box expands as you type, so long text is fully visible.
    - Each saved description appears automatically only in that staff member's personal form.
    - Staff can still edit the description if needed.
    - Re-uploading the roster keeps saved descriptions and personal Link IDs for matching Staff No. values.
