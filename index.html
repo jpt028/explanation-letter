@@ -530,7 +530,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 //# sourceMappingURL=jspdf.umd.min.js.map
 </script>
 
-<script src="config.js?v=20261128i"></script>
+<script src="config.js?v=20261128j"></script>
 <script>
 function setupSignaturePad(canvasId) {
     var canvas = document.getElementById(canvasId);
@@ -1036,13 +1036,29 @@ function saveAsPDF() {
                 Array.prototype.forEach.call(doc.querySelectorAll('canvas'), function (clone) {
                     var original = document.getElementById(clone.id);
                     var rect = original.getBoundingClientRect();
+                    var targetRatio = Math.max(window.devicePixelRatio || 1, 2);
+                    var temp = document.createElement('canvas');
+                    temp.width = Math.max(1, Math.round(rect.width * targetRatio));
+                    temp.height = Math.max(1, Math.round(rect.height * targetRatio));
+                    var tempCtx = temp.getContext('2d');
+                    tempCtx.fillStyle = '#fff';
+                    tempCtx.fillRect(0, 0, temp.width, temp.height);
+                    var scale = Math.min(temp.width / original.width, temp.height / original.height);
+                    var drawWidth = original.width * scale;
+                    var drawHeight = original.height * scale;
+                    tempCtx.drawImage(
+                        original,
+                        (temp.width - drawWidth) / 2,
+                        (temp.height - drawHeight) / 2,
+                        drawWidth,
+                        drawHeight
+                    );
                     var img = doc.createElement('img');
-                    img.src = original.toDataURL('image/png');
+                    img.src = temp.toDataURL('image/png');
                     img.style.width = rect.width + 'px';
                     img.style.height = rect.height + 'px';
                     img.style.maxWidth = 'none';
                     img.style.maxHeight = 'none';
-                    img.style.objectFit = 'contain';
                     img.style.background = '#fff';
                     clone.replaceWith(img);
                 });
