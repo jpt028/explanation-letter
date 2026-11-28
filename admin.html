@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explanation Letters - Admin</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; font-family: Arial, Helvetica, sans-serif; color: #222; background: #f4f6f8; }
+    h1 { margin-top: 0; font-size: 22px; }
+    .login { max-width: 420px; padding: 16px; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; }
+    .login input, .login button { width: 100%; padding: 10px; margin-bottom: 10px; font-size: 14px; }
+    .login button { background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    #status { min-height: 20px; font-size: 14px; margin-bottom: 12px; color: #2c3e50; }
+    .thumb { max-width: 110px; max-height: 45px; border: 1px solid #ddd; background: #fff; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-size: 12px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: left; vertical-align: top; }
+    th { background: #eceff1; }
+    .actions { margin-bottom: 12px; }
+    .actions button { padding: 8px 14px; cursor: pointer; }
+    #tableWrap { overflow-x: auto; }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Explanation Letters - Submissions</h1>
+<div id="status"></div>
+
+<div class="login" id="loginBox">
+    <input type="password" id="password" placeholder="Admin password" autocomplete="off">
+    <button type="button" id="btnLoad">Load submissions</button>
+</div>
+
+<div class="actions hidden" id="actions">
+    <button type="button" id="btnCsv">Export CSV</button>
+    <span id="count"></span>
+</div>
+
+<div id="tableWrap" class="hidden"><table id="rows"></table></div>
+
+<script src="config.js"></script>
+<script>
+var allRows = [];
+
+function setStatus(text) {
+    document.getElementById('status').textContent = text;
+}
+
+function escapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function renderTable(rows) {
+    var headers = ['Timestamp', 'Name', 'Staff No.', 'Shift', 'Subject',
+        'Data Integrity Error Description', 'Explanation', 'Staff Signature',
+        'Supervisor Comments', 'Supervisor Signature', 'Manager Signature'];
+    var html = '<thead><tr>';
+    headers.forEach(function (h) { html += '<th>' + escapeHtml(h) + '</th>'; });
+    html += '</tr></thead><tbody>';
+    rows.forEach(function (row) {
+        html += '<tr>';
+        var textCols = [0, 2, 3, 4, 5, 6, 7, 9];
+        textCols.forEach(function (idx) {
+            html += '<td>' + escapeHtml(row[idx]).replace(/\n/g, '<br>') + '</td>';
+        });
+        [8, 10, 11].forEach(function (idx) {
+            var src = String(row[idx] || '');
+            html += '<td>' + (src.indexOf('data:image') === 0
+                ? '<img class="thumb" src="' + src + '">'
+                : '') + '</td>';
+        });
+        html += '</tr>';
+    });
+    html += '</tbody>';
+    document.getElementById('rows').innerHTML = html;
+}
+
+function loadRows() {
+    if (!window.EXPLANATION_CONFIG ||
+        !EXPLANATION_CONFIG.appsScriptUrl ||
+        EXPLANATION_CONFIG.appsScriptUrl.indexOf('PASTE_') === 0) {
+        setStatus('Admin is not configured yet.');
+        return;
+    }
+    var password = document.getElementById('password').value;
+    var url = EXPLANATION_CONFIG.appsScriptUrl +
+        '?action=list&password=' + encodeURIComponent(password) +
+        '&_=' + new Date().getTime();
+    setStatus('Loading...');
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status !== 200) {
+            setStatus('Could not reach the server. Status: ' + xhr.status);
+            return;
+        }
+        var data;
+        try { data = JSON.parse(xhr.responseText); }
+        catch (err) { setStatus('Invalid server response.'); return; }
+        if (!data.ok) {
+            setStatus(data.error || 'Access denied.');
+            return;
+        }
+        allRows = data.rows || [];
+        renderTable(allRows);
+        document.getElementById('count').textContent = allRows.length + ' submission(s)';
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('actions').classList.remove('hidden');
+        document.getElementById('tableWrap').classList.remove('hidden');
+        setStatus('');
+    };
+    xhr.onerror = function () { setStatus('Could not reach the server.'); };
+    xhr.send();
+}
+
+function csvCell(value) {
+    var text = String(value == null ? '' : value).replace(/\r?\n/g, ' ');
+    return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function exportCsv() {
+    var headers = ['Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
+        'Data Integrity Error Description', 'Explanation', 'Staff Signature',
+        'Supervisor Comments', 'Supervisor Signature', 'Manager Signature', 'ID'];
+    var lines = [headers.map(csvCell).join(',')];
+    allRows.forEach(function (row) {
+        var out = [];
+        for (var i = 0; i < headers.length; i++) {
+            out.push(csvCell(row[i]));
+        }
+        lines.push(out.join(','));
+    });
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var link = document.createElement('a');
+    link.download = 'explanation_letters.csv';
+    link.href = URL.createObjectURL(blob);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+document.getElementById('btnLoad').addEventListener('click', loadRows);
+document.getElementById('btnCsv').addEventListener('click', exportCsv);
+</script>
+</body>
+</html>
