@@ -88,7 +88,7 @@ function jsonp(obj, callback) {
   var text = JSON.stringify(obj);
   if (callback && /^[A-Za-z0-9_]+$/.test(callback)) {
     return ContentService.createTextOutput(callback + '(' + text + ')')
-      .setMimeType('text/javascript');
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(text)
     .setMimeType(ContentService.MimeType.JSON);
