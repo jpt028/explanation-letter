@@ -177,7 +177,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128b"></script>
+<script src="config.js?v=20261128c"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -293,6 +293,13 @@ function postPayload(payload, onDone) {
     }
 }
 
+function signatureCell(source) {
+    var src = String(source || '');
+    return '<td>' + (src.indexOf('data:image') === 0
+        ? '<img class="thumb" src="' + src + '">'
+        : '') + '</td>';
+}
+
 function renderTable(rows) {
     var headers = ['Timestamp', 'Name', 'Staff No.', 'Shift', 'Subject',
         'Data Integrity Error Description', 'Explanation', 'Staff Signature',
@@ -302,20 +309,22 @@ function renderTable(rows) {
     headers.forEach(function (h) { html += '<th>' + escapeHtml(h) + '</th>'; });
     html += '</tr></thead><tbody>';
     rows.forEach(function (row, index) {
-        html += '<tr>';
-        var textCols = [0, 2, 3, 4, 5, 6, 7, 9, 13];
-        textCols.forEach(function (idx) {
-            html += '<td>' + escapeHtml(row[idx]).replace(/\n/g, '<br>') + '</td>';
-        });
-        [8, 10, 11].forEach(function (idx) {
-            var src = String(row[idx] || '');
-            html += '<td>' + (src.indexOf('data:image') === 0
-                ? '<img class="thumb" src="' + src + '">'
-                : '') + '</td>';
-        });
-        html += '<td><button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button></td>';
-        html += '<td><button type="button" class="btn-delete" data-index="' + index + '">Delete</button></td>';
-        html += '</tr>';
+        html += '<tr>' +
+            '<td>' + escapeHtml(row[0]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[2]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[3]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[4]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[5]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[6]).replace(/\n/g, '<br>') + '</td>' +
+            '<td>' + escapeHtml(row[7]).replace(/\n/g, '<br>') + '</td>' +
+            signatureCell(row[8]) +
+            '<td>' + escapeHtml(row[9]).replace(/\n/g, '<br>') + '</td>' +
+            signatureCell(row[10]) +
+            signatureCell(row[11]) +
+            '<td>' + escapeHtml(row[13]).replace(/\n/g, '<br>') + '</td>' +
+            '<td><button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button></td>' +
+            '<td><button type="button" class="btn-delete" data-index="' + index + '">Delete</button></td>' +
+            '</tr>';
     });
     html += '</tbody>';
     document.getElementById('rows').innerHTML = html;
@@ -323,7 +332,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128b';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128c';
 }
 
 function renderRoster(rows) {
