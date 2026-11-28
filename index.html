@@ -67,7 +67,7 @@
 <div class="toolbar">
     <button type="button" id="btn-save-html">Save Filled Form</button>
     <button type="button" id="btn-save-pdf">Save as PDF</button>
-    <button type="button" id="btn-submit">Submit to Sheet</button>
+    <button type="button" id="btn-submit">Submit</button>
     <button type="button" id="btn-print" class="print">Print</button>
 </div>
 <div id="message"></div>
@@ -882,7 +882,7 @@ function submitToSheet() {
         showMessage('Submission failed. Try again, or use Save Filled Form.');
     }
     function success() {
-        showMessage('Submitted successfully. Thank you.');
+        showMessage('Submitted. Your form has been sent to the administrator.');
     }
     function xhrFallback() {
         try {

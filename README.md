@@ -65,7 +65,7 @@ Use **Copy** or **Open** to get that staff member's link.
 ### 3. Staff complete the form
 - Staff fill in the subject, Data Integrity Error Description, and Explanation.
 - Staff draw their signature with touch or mouse.
-- Staff tap **Submit to Sheet**.
+- Staff tap **Submit**. The completed form and signatures are sent to the administrator's Google Sheet.
 
 ### 4. Review, sign, and save the PDF
 1. On the admin page, click **Load submissions**.
