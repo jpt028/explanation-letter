@@ -1,4 +1,3 @@
-
 /**
  * Google Apps Script backend for the Explanation Letter site.
  *
@@ -12,47 +11,58 @@
  */
 
 var SHEET_NAME = 'Submissions';
+var ROSTER_SHEET = 'Roster';
 var ADMIN_PASSWORD = 'CHANGE_THIS_PASSWORD';
+
+var SUBMISSION_HEADERS = [
+  'Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
+  'Data Integrity Error Description', 'Explanation', 'Staff Signature',
+  'Supervisor Comments', 'Supervisor Signature', 'Manager Signature',
+  'ID', 'Reviewed At', 'Link ID'
+];
+
+var ROSTER_HEADERS = ['Staff No.', 'Name', 'Shift', 'Link ID', 'Uploaded At'];
 
 function doGet(e) {
   var params = e && e.parameter ? e.parameter : {};
   var callback = params.callback || '';
   var action = params.action || '';
   var result;
+
   if (action === 'list') {
-    var password = params.password || '';
-    if (password !== ADMIN_PASSWORD) {
+    if (!isAdmin(params.password)) {
       result = { ok: false, error: 'Incorrect password.' };
     } else {
       result = { ok: true, rows: readRows() };
     }
+  } else if (action === 'roster') {
+    if (!isAdmin(params.password)) {
+      result = { ok: false, error: 'Incorrect password.' };
+    } else {
+      result = { ok: true, rows: readRoster() };
+    }
+  } else if (action === 'lookup') {
+    result = lookupStaff(params.id || '', params.staff || '');
   } else {
     result = { ok: true, message: 'Explanation Letter endpoint is active.' };
   }
-  return jsonp(result, callback);
-}
 
-function ensureSheet() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      'Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
-      'Data Integrity Error Description', 'Explanation', 'Staff Signature',
-      'Supervisor Comments', 'Supervisor Signature', 'Manager Signature',
-      'ID', 'Reviewed At'
-    ]);
-  } else if (sheet.getRange(1, 14).getValue() === '') {
-    sheet.getRange(1, 14).setValue('Reviewed At');
-  }
-  return sheet;
+  return jsonp(result, callback);
 }
 
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
+
+    if (payload.action === 'uploadRoster') {
+      if (payload.password !== ADMIN_PASSWORD) {
+        return output({ ok: false, error: 'Incorrect password.' });
+      }
+      return uploadRoster(payload.rows || []);
+    }
+
     var sheet = ensureSheet();
+
     if (payload.action === 'update') {
       var last = sheet.getLastRow();
       for (var r = 2; r <= last; r++) {
@@ -70,6 +80,7 @@ function doPost(e) {
       }
       return output({ ok: false, error: 'Submission not found.' });
     }
+
     var id = Utilities.getUuid();
     sheet.appendRow([
       new Date(),
@@ -85,7 +96,8 @@ function doPost(e) {
       payload.supervisorSignature || '',
       payload.managerSignature || '',
       id,
-      ''
+      '',
+      payload.linkId || ''
     ]);
     return output({ ok: true, id: id });
   } catch (err) {
@@ -93,16 +105,109 @@ function doPost(e) {
   }
 }
 
+function isAdmin(password) {
+  return password === ADMIN_PASSWORD;
+}
+
+function ensureSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+  var lastColumn = Math.max(sheet.getLastColumn(), SUBMISSION_HEADERS.length);
+  for (var c = 1; c <= SUBMISSION_HEADERS.length; c++) {
+    if (sheet.getRange(1, c).getValue() === '') {
+      sheet.getRange(1, c).setValue(SUBMISSION_HEADERS[c - 1]);
+    }
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, SUBMISSION_HEADERS.length).setValues([SUBMISSION_HEADERS]);
+  }
+  return sheet;
+}
+
+function ensureRosterSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(ROSTER_SHEET);
+  if (!sheet) sheet = ss.insertSheet(ROSTER_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, ROSTER_HEADERS.length).setValues([ROSTER_HEADERS]);
+  } else {
+    for (var c = 1; c <= ROSTER_HEADERS.length; c++) {
+      if (sheet.getRange(1, c).getValue() === '') {
+        sheet.getRange(1, c).setValue(ROSTER_HEADERS[c - 1]);
+      }
+    }
+  }
+  return sheet;
+}
+
+function uploadRoster(rows) {
+  var sheet = ensureRosterSheet();
+  if (sheet.getLastRow() > 1) {
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, ROSTER_HEADERS.length).clearContent();
+  }
+  var outputRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var staff = String(row.staff || '').trim();
+    var name = String(row.name || '').trim();
+    var shift = String(row.shift || '').trim();
+    if (!staff && !name && !shift) continue;
+    outputRows.push([staff, name, shift, String(row.id || Utilities.getUuid()), new Date()]);
+  }
+  if (outputRows.length > 0) {
+    sheet.getRange(2, 1, outputRows.length, ROSTER_HEADERS.length).setValues(outputRows);
+  }
+  return output({ ok: true, count: outputRows.length });
+}
+
 function readRows() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 14);
+  var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, SUBMISSION_HEADERS.length);
   return range.getValues().map(function (row) {
     return row.map(function (cell) {
       return cell instanceof Date ? cell.toISOString() : cell;
     });
   });
+}
+
+function readRoster() {
+  var sheet = ensureRosterSheet();
+  if (sheet.getLastRow() < 2) return [];
+  var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, ROSTER_HEADERS.length);
+  return range.getValues().map(function (row) {
+    return row.map(function (cell) {
+      return cell instanceof Date ? cell.toISOString() : cell;
+    });
+  });
+}
+
+function lookupStaff(id, staff) {
+  var sheet = ensureRosterSheet();
+  if (sheet.getLastRow() < 2) {
+    return { ok: false, error: 'No roster uploaded yet.' };
+  }
+  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, ROSTER_HEADERS.length).getValues();
+  var key = String(id || '');
+  var staffKey = String(staff || '').trim();
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var match = false;
+    if (key && String(row[3]) === key) match = true;
+    if (!match && staffKey && String(row[0]).trim() === staffKey) match = true;
+    if (match) {
+      return {
+        ok: true,
+        staff: String(row[0]),
+        name: String(row[1]),
+        shift: String(row[2]),
+        id: String(row[3])
+      };
+    }
+  }
+  return { ok: false, error: 'Staff number not found in roster.' };
 }
 
 function output(obj) {
