@@ -50,6 +50,10 @@ Live links:
    The first row may be a header. Extra columns are ignored.
 
 4. Click **Upload roster**.
+5. If every form needs the same **Subject**, type it in **Subject for all staff forms** and click **Save subject**.
+   - Leave it blank if you want each staff member to type their own subject.
+   - The saved subject is added automatically to every personal link and to forms opened by Staff No. lookup.
+   - If a staff member changes the subject, their change is kept.
 
 The admin page will show each staff member with a **personal link** like:
 `https://jpt028.github.io/explanation-letter/index.html?sid=...`
@@ -57,24 +61,26 @@ The admin page will show each staff member with a **personal link** like:
 Use **Copy** or **Open** to get that staff member's link.
 
 ### 2. Prepare and send the form
-- Open a staff member's personal link. Their **Name** and **Shift** are filled automatically.
-- You can also open the normal form and type a **Staff No.**; the **Name** and **Shift** will be looked up from the uploaded roster.
-- **Subject** stays blank on open.
+- Open a staff member's personal link. Their **Name**, **Shift**, and saved **Subject** are filled automatically.
+- You can also open the normal form and type a **Staff No.**; the **Name**, **Shift**, and saved **Subject** will be looked up from the uploaded roster.
+- **Subject** stays blank only if no default subject was saved.
 - Send the personal link to that staff member.
 
 ### 3. Staff complete the form
-- Staff fill in the subject, Data Integrity Error Description, and Explanation.
-- Staff draw their signature with touch or mouse.
-- Staff tap **Submit**. The completed form and signatures are sent to the administrator's Google Sheet.
+- Staff fill in the Data Integrity Error Description and Explanation. The subject is already filled if you saved a default subject.
+- Staff draw their signature with touch or mouse. Supervisor and Manager signature fields are no longer shown to staff.
+- Staff tap **Submit** once. The button becomes disabled and a large **SUBMITTED** confirmation appears, so repeated taps do not create duplicate submissions.
 
 ### 4. Review, sign, and save the PDF
 1. On the admin page, click **Load submissions**.
 2. Click **Review / Sign** on a submission.
 3. Type supervisor comments.
-4. Draw the Supervisor's Signature and/or Manager's Signature by touch.
-5. Click either:
+4. Draw the Supervisor's Signature and/or Manager's Signature by touch. The pads are active on phones and tablets.
+5. If an old/wrong saved signature is shown, tap **Remove saved signature** for that field before saving.
+6. Click either:
    - **Save Review** - saves comments and signatures to the Sheet.
    - **Save Review as PDF** - saves, then downloads the finished letter.
+7. If a staff member submitted more than once, tap **Delete** on the duplicate row you do not want.
 
 PDF files are named:
 `Name_StaffNo._explanation letter.pdf`
@@ -96,9 +102,11 @@ The saved HTML file from the staff form uses the same naming pattern:
 ## A4 printing
 - The Data Integrity Error Description, Explanation, and Supervisor's Comments fields grow while typing.
 - Before printing or PDF export, the form switches to fixed A4-sized boxes and automatically reduces the text size so the whole letter fits on one A4 page.
+- Signatures are saved as PNG images and placed in the PDF with their original aspect ratio, so the line thickness stays even and is not stretched.
 
 ## Notes
 - The admin password is stored in the Apps Script file, not in the public site.
 - Anyone with a form link can submit, but only you can view submissions through the admin page.
 - If you redeploy the Apps Script and get a new `/exec` URL, update `config.js` and push again.
 - Editing an Apps Script deployment does not update old URLs. Always create a new deployment and use the new URL.
+- Roster links, default subject, deleting duplicate submissions, and clearing saved signatures all require the latest `apps-script/Code.gs` deployment.

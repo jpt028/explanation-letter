@@ -10,7 +10,7 @@
     h1 { margin-top: 0; font-size: 22px; }
     .panel { max-width: 760px; margin-bottom: 14px; padding: 16px; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; }
     .login input, .login button, .panel button, .panel input[type="file"] { padding: 10px; margin: 0 6px 8px 0; font-size: 14px; }
-    .login input { width: 100%; }
+    .login input, #default-subject { width: 100%; }
     .panel button { background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
     .panel button.secondary { background: #607d8b; }
     .panel button.danger { background: #b71c1c; }
@@ -31,6 +31,10 @@
     .sig-canvas { display: block; width: 100%; max-width: 420px; height: 120px; margin-top: 6px; border-bottom: 1px solid #000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
     .sig-caption { font-size: 12px; margin-top: 4px; }
     .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-back { padding: 3px 10px; font-size: 11px; cursor: pointer; background: #607d8b; color: #fff; border: none; border-radius: 4px; }
+    .btn-delete { padding: 4px 10px; font-size: 11px; cursor: pointer; background: #b71c1c; color: #fff; border: none; border-radius: 4px; }
+    .sig-wrap { background: #fff; border: 1px solid #999; margin-top: 6px; }
+    .existing-signature { font-size: 12px; margin-top: 6px; background: #fafafa; padding: 6px; border: 1px dashed #bbb; }
+    .existing-signature .review-img { display: inline-block; vertical-align: middle; margin-left: 8px; }
     .save-btn { padding: 10px 16px; margin-top: 14px; background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
     .review-img { max-width: 220px; max-height: 70px; border: 1px solid #ddd; }
 
@@ -38,13 +42,13 @@
         body { padding: 10px; }
         h1 { font-size: 20px; }
         .panel, .review { padding: 12px; }
-        .login input, .panel input[type="file"], #review-comments { width: 100%; font-size: 16px; }
+        .login input, .panel input[type="file"], #default-subject, #review-comments { width: 100%; font-size: 16px; }
         .panel button, .actions button, .save-btn { width: 100%; min-height: 44px; margin: 0 0 8px 0; padding: 12px; font-size: 16px; }
         .link-input { width: 100%; font-size: 16px; }
         table { font-size: 11px; }
         .thumb, .review-img { max-width: 100%; }
         .sig-canvas { max-width: none; height: 140px; }
-        .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-back { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+        .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-back, .btn-delete { min-height: 36px; padding: 8px 12px; font-size: 13px; }
         #tableWrap, #rosterWrap { -webkit-overflow-scrolling: touch; }
     }
 
@@ -61,7 +65,7 @@
     #pdf-comments { height: 26mm; }
     #pdfSheet .pdf-sig-block { margin-top: 8px; }
     #pdfSheet .pdf-sig { width: 120mm; height: 14mm; border-bottom: 1px solid #000; }
-    #pdfSheet .pdf-sig img { max-width: 120mm; max-height: 14mm; display: block; }
+    #pdfSheet .pdf-sig img { display: block; object-fit: contain; max-width: none; max-height: none; }
     #pdfSheet .pdf-sig-caption { font-size: 12px; margin-top: 3px; }
 </style>
 </head>
@@ -83,6 +87,12 @@
         <button type="button" id="btnUploadRoster">Upload roster</button>
         <button type="button" id="btnReloadRoster" class="secondary">Reload roster</button>
     </div>
+    <div style="margin-top:10px;">
+        <label for="default-subject">Subject for all staff forms:</label><br>
+        <input type="text" id="default-subject" placeholder="Type the subject once to apply to every staff form">
+        <button type="button" id="btn-save-subject">Save subject</button>
+    </div>
+    <div id="subjectStatus"></div>
     <div id="rosterStatus"></div>
 </div>
 
@@ -104,14 +114,26 @@
     <textarea id="review-comments"></textarea>
 
     <div class="review-label">Supervisor's Signature (optional, touch to draw)</div>
-    <canvas id="review-supervisor-signature" class="sig-canvas"></canvas>
+    <div id="existing-supervisor-wrap" class="existing-signature hidden">
+        Saved signature:
+        <img id="existing-supervisor-image" class="review-img" alt="">
+        <button type="button" id="btn-clear-existing-supervisor" class="clear-btn">Remove saved signature</button>
+    </div>
+    <div class="sig-wrap"><canvas id="review-supervisor-signature" class="sig-canvas"></canvas></div>
     <div class="sig-caption">
+        Draw here with your finger or mouse.
         <button type="button" class="clear-btn" data-canvas="review-supervisor-signature">Clear</button>
     </div>
 
     <div class="review-label">Manager's Signature (touch to draw)</div>
-    <canvas id="review-manager-signature" class="sig-canvas"></canvas>
+    <div id="existing-manager-wrap" class="existing-signature hidden">
+        Saved signature:
+        <img id="existing-manager-image" class="review-img" alt="">
+        <button type="button" id="btn-clear-existing-manager" class="clear-btn">Remove saved signature</button>
+    </div>
+    <div class="sig-wrap"><canvas id="review-manager-signature" class="sig-canvas"></canvas></div>
     <div class="sig-caption">
+        Draw here with your finger or mouse.
         <button type="button" class="clear-btn" data-canvas="review-manager-signature">Clear</button>
     </div>
 
@@ -162,6 +184,9 @@ var allRoster = [];
 var rosterPreview = [];
 var adminPassword = '';
 var currentReviewIndex = -1;
+var clearedSupervisor = false;
+var clearedManager = false;
+var backendSupportsNewActions = false;
 
 function setStatus(text) {
     document.getElementById('status').textContent = text;
@@ -268,7 +293,7 @@ function renderTable(rows) {
     var headers = ['Timestamp', 'Name', 'Staff No.', 'Shift', 'Subject',
         'Data Integrity Error Description', 'Explanation', 'Staff Signature',
         'Supervisor Comments', 'Supervisor Signature', 'Manager Signature',
-        'Reviewed At', 'Review'];
+        'Reviewed At', 'Review', 'Delete'];
     var html = '<thead><tr>';
     headers.forEach(function (h) { html += '<th>' + escapeHtml(h) + '</th>'; });
     html += '</tr></thead><tbody>';
@@ -285,6 +310,7 @@ function renderTable(rows) {
                 : '') + '</td>';
         });
         html += '<td><button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button></td>';
+        html += '<td><button type="button" class="btn-delete" data-index="' + index + '">Delete</button></td>';
         html += '</tr>';
     });
     html += '</tbody>';
@@ -328,6 +354,7 @@ function handleData(data) {
     document.getElementById('actions').classList.remove('hidden');
     document.getElementById('tableWrap').classList.remove('hidden');
     setStatus('');
+    loadSettings();
 }
 
 function handleRosterData(data) {
@@ -342,6 +369,7 @@ function handleRosterData(data) {
     document.getElementById('rosterPanel').classList.remove('hidden');
     document.getElementById('rosterWrap').classList.remove('hidden');
     setRosterStatus(allRoster.length + ' staff member(s) loaded.');
+    loadSettings();
 }
 
 function loadRows() {
@@ -357,6 +385,45 @@ function loadRoster() {
     setRosterStatus('Loading...');
     jsonpGet({ action: 'roster', password: password }, handleRosterData, function () {
         setRosterStatus('Could not reach the server.');
+    });
+}
+
+function setSubjectStatus(text) {
+    document.getElementById('subjectStatus').textContent = text;
+}
+
+function handleSettings(data) {
+    if (!data || !data.ok) {
+        setSubjectStatus('Could not load the saved subject.');
+        return;
+    }
+    backendSupportsNewActions = Object.prototype.hasOwnProperty.call(data, 'subject');
+    if (!backendSupportsNewActions) {
+        setSubjectStatus('Backend update needed before saving a subject.');
+        return;
+    }
+    document.getElementById('default-subject').value = data.subject || '';
+    setSubjectStatus(data.subject ? 'Saved subject loaded.' : '');
+}
+
+function loadSettings() {
+    jsonpGet({ action: 'settings' }, handleSettings, function () {
+        setSubjectStatus('Could not reach the server.');
+    });
+}
+
+function saveSubject() {
+    if (!backendSupportsNewActions) {
+        setSubjectStatus('Please redeploy Code.gs before saving a subject.');
+        return;
+    }
+    var password = document.getElementById('password').value || adminPassword;
+    var subject = document.getElementById('default-subject').value.trim();
+    setSubjectStatus('Saving...');
+    postPayload({ action: 'saveSettings', password: password, subject: subject }, function (ok) {
+        setSubjectStatus(ok
+            ? 'Subject saved. It will be applied to all staff forms.'
+            : 'Could not save subject.');
     });
 }
 
@@ -605,6 +672,7 @@ function setupReviewPad(canvasId) {
     canvas.hasInk = function () {
         return strokes.length > 0;
     };
+    canvas.resizePad = resize;
 
     resize();
     window.addEventListener('resize', resize);
@@ -614,16 +682,18 @@ function setupReviewPad(canvasId) {
 
 function compactSignature(canvas) {
     var temp = document.createElement('canvas');
-    var maxW = 600;
-    var maxH = 140;
+    var maxW = 1200;
+    var maxH = 300;
     var ratio = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
     temp.width = Math.max(1, Math.round(canvas.width * ratio));
     temp.height = Math.max(1, Math.round(canvas.height * ratio));
     var ctx = temp.getContext('2d');
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, temp.width, temp.height);
     ctx.drawImage(canvas, 0, 0, temp.width, temp.height);
-    return temp.toDataURL('image/jpeg', 0.75);
+    return temp.toDataURL('image/png');
 }
 
 function autoGrowComments() {
@@ -632,8 +702,23 @@ function autoGrowComments() {
     field.style.height = (field.scrollHeight + 2) + 'px';
 }
 
+function showExistingSignature(wrapId, imageId, source) {
+    var wrap = document.getElementById(wrapId);
+    var image = document.getElementById(imageId);
+    var src = String(source || '');
+    if (src.indexOf('data:image') === 0) {
+        image.src = src;
+        wrap.classList.remove('hidden');
+    } else {
+        image.removeAttribute('src');
+        wrap.classList.add('hidden');
+    }
+}
+
 function openReview(index) {
     currentReviewIndex = index;
+    clearedSupervisor = false;
+    clearedManager = false;
     var row = allRows[index];
     var fields = [
         ['Name', 2], ['Staff No.', 3], ['Shift', 4], ['Subject', 5],
@@ -644,19 +729,20 @@ function openReview(index) {
         html += '<div class="review-label">' + escapeHtml(field[0]) + '</div>' +
             '<div class="review-value">' + escapeHtml(row[field[1]] || '') + '</div>';
     });
-    [['Staff Signature', 8], ['Existing Supervisor Signature', 10], ['Existing Manager Signature', 11]].forEach(function (field) {
-        var src = String(row[field[1]] || '');
-        html += '<div class="review-label">' + escapeHtml(field[0]) + '</div>';
-        html += src.indexOf('data:image') === 0
-            ? '<img class="review-img" src="' + src + '">'
-            : '<div class="review-value">None</div>';
-    });
+    var staffSignature = String(row[8] || '');
+    html += '<div class="review-label">Staff Signature</div>';
+    html += staffSignature.indexOf('data:image') === 0
+        ? '<img class="review-img" src="' + staffSignature + '">'
+        : '<div class="review-value">None</div>';
     document.getElementById('reviewInfo').innerHTML = html;
     document.getElementById('review-comments').value = row[9] || '';
+    showExistingSignature('existing-supervisor-wrap', 'existing-supervisor-image', row[10]);
+    showExistingSignature('existing-manager-wrap', 'existing-manager-image', row[11]);
     document.getElementById('review-supervisor-signature').clearPad();
     document.getElementById('review-manager-signature').clearPad();
     document.getElementById('editor').classList.remove('hidden');
-    window.dispatchEvent(new Event('resize'));
+    document.getElementById('review-supervisor-signature').resizePad();
+    document.getElementById('review-manager-signature').resizePad();
     autoGrowComments();
     document.getElementById('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -674,7 +760,9 @@ function saveReview(afterSaved) {
         id: row[12],
         comments: document.getElementById('review-comments').value,
         supervisorSignature: supervisorCanvas.hasInk() ? compactSignature(supervisorCanvas) : '',
-        managerSignature: managerCanvas.hasInk() ? compactSignature(managerCanvas) : ''
+        managerSignature: managerCanvas.hasInk() ? compactSignature(managerCanvas) : '',
+        clearSupervisorSignature: clearedSupervisor,
+        clearManagerSignature: clearedManager
     };
     setStatus('Saving review...');
     function done(ok) {
@@ -695,11 +783,32 @@ function reviewFileBase(row) {
     return parts.join('_');
 }
 
-function setPdfImage(elementId, source) {
+function setPdfImage(elementId, source, done) {
+    var holder = document.getElementById(elementId);
+    holder.innerHTML = '';
     var src = String(source || '');
-    document.getElementById(elementId).innerHTML = src.indexOf('data:image') === 0
-        ? '<img src="' + escapeHtml(src) + '">'
-        : '';
+    if (src.indexOf('data:image') !== 0) {
+        done();
+        return;
+    }
+    var img = document.createElement('img');
+    img.onload = function () {
+        var width = img.naturalWidth || 1;
+        var height = img.naturalHeight || 1;
+        var scale = Math.min(120 / width, 14 / height, 1);
+        img.style.width = (width * scale) + 'mm';
+        img.style.height = (height * scale) + 'mm';
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+        img.style.objectFit = 'contain';
+        done();
+    };
+    img.onerror = function () {
+        holder.innerHTML = '';
+        done();
+    };
+    img.src = src;
+    holder.appendChild(img);
 }
 
 function fitPdfValue(elementId) {
@@ -714,8 +823,11 @@ function fitPdfValue(elementId) {
     }
 }
 
-function populatePdfSheet() {
-    if (currentReviewIndex < 0) return;
+function populatePdfSheet(done) {
+    if (currentReviewIndex < 0) {
+        done();
+        return;
+    }
     var row = allRows[currentReviewIndex];
     var supervisorCanvas = document.getElementById('review-supervisor-signature');
     var managerCanvas = document.getElementById('review-manager-signature');
@@ -729,13 +841,26 @@ function populatePdfSheet() {
     document.getElementById('pdf-explanation').textContent = row[7] || '';
     document.getElementById('pdf-comments').textContent = comments;
 
-    setPdfImage('pdf-staff-signature', row[8]);
-    setPdfImage('pdf-supervisor-signature', supervisorCanvas.hasInk() ? compactSignature(supervisorCanvas) : row[10]);
-    setPdfImage('pdf-manager-signature', managerCanvas.hasInk() ? compactSignature(managerCanvas) : row[11]);
+    var supervisorSource = supervisorCanvas.hasInk()
+        ? compactSignature(supervisorCanvas)
+        : (clearedSupervisor ? '' : row[10]);
+    var managerSource = managerCanvas.hasInk()
+        ? compactSignature(managerCanvas)
+        : (clearedManager ? '' : row[11]);
 
-    fitPdfValue('pdf-integrity');
-    fitPdfValue('pdf-explanation');
-    fitPdfValue('pdf-comments');
+    var pending = 3;
+    function imageReady() {
+        pending--;
+        if (pending === 0) {
+            fitPdfValue('pdf-integrity');
+            fitPdfValue('pdf-explanation');
+            fitPdfValue('pdf-comments');
+            done();
+        }
+    }
+    setPdfImage('pdf-staff-signature', row[8], imageReady);
+    setPdfImage('pdf-supervisor-signature', supervisorSource, imageReady);
+    setPdfImage('pdf-manager-signature', managerSource, imageReady);
 }
 
 function saveReviewPDF() {
@@ -748,48 +873,49 @@ function saveReviewPDF() {
         return;
     }
     setStatus('Preparing PDF...');
-    populatePdfSheet();
-    var sheet = document.getElementById('pdfSheet');
-    var originalStyle = sheet.getAttribute('style') || '';
-    sheet.style.left = '0';
-    sheet.style.top = '0';
-    sheet.style.zIndex = '9999';
+    populatePdfSheet(function () {
+        var sheet = document.getElementById('pdfSheet');
+        var originalStyle = sheet.getAttribute('style') || '';
+        sheet.style.left = '0';
+        sheet.style.top = '0';
+        sheet.style.zIndex = '9999';
 
-    function restore() {
-        sheet.setAttribute('style', originalStyle);
-    }
-    function fail(err) {
-        restore();
-        console.error(err);
-        setStatus('Could not create the PDF.');
-    }
+        function restore() {
+            sheet.setAttribute('style', originalStyle);
+        }
+        function fail(err) {
+            restore();
+            console.error(err);
+            setStatus('Could not create the PDF.');
+        }
 
-    try {
-        html2canvas(sheet, {
-            scale: 1.5,
-            backgroundColor: '#ffffff',
-            useCORS: true
-        }).then(function (canvas) {
-            try {
-                var image = canvas.toDataURL('image/jpeg', 0.92);
-                var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
-                pdf.addImage(image, 'JPEG', 0, 0, 210, 297);
-                var link = document.createElement('a');
-                link.download = reviewFileBase(allRows[currentReviewIndex]) + '.pdf';
-                link.href = pdf.output('datauristring');
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                restore();
-                setStatus('PDF saved.');
-                setTimeout(loadRows, 1200);
-            } catch (err) {
-                fail(err);
-            }
-        }).catch(fail);
-    } catch (err) {
-        fail(err);
-    }
+        try {
+            html2canvas(sheet, {
+                scale: 1.5,
+                backgroundColor: '#ffffff',
+                useCORS: true
+            }).then(function (canvas) {
+                try {
+                    var image = canvas.toDataURL('image/jpeg', 0.92);
+                    var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+                    pdf.addImage(image, 'JPEG', 0, 0, 210, 297);
+                    var link = document.createElement('a');
+                    link.download = reviewFileBase(allRows[currentReviewIndex]) + '.pdf';
+                    link.href = pdf.output('datauristring');
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    restore();
+                    setStatus('PDF saved.');
+                    setTimeout(loadRows, 1200);
+                } catch (err) {
+                    fail(err);
+                }
+            }).catch(fail);
+        } catch (err) {
+            fail(err);
+        }
+    });
 }
 
 function csvCell(value) {
@@ -817,20 +943,54 @@ function exportCsv() {
     link.remove();
 }
 
+function deleteSubmission(index) {
+    var row = allRows[index];
+    if (!row) return;
+    if (!backendSupportsNewActions) {
+        setStatus('Please redeploy Code.gs before deleting submissions.');
+        return;
+    }
+    if (!window.confirm('Delete this submission? This cannot be undone.')) return;
+    var password = document.getElementById('password').value || adminPassword;
+    setStatus('Deleting...');
+    postPayload({ action: 'delete', id: row[12], password: password }, function (ok) {
+        setStatus(ok ? 'Submission deleted.' : 'Could not delete submission.');
+        if (ok) {
+            currentReviewIndex = -1;
+            document.getElementById('editor').classList.add('hidden');
+            setTimeout(loadRows, 300);
+        }
+    });
+}
+
 setupReviewPad('review-supervisor-signature');
 setupReviewPad('review-manager-signature');
 
 document.getElementById('review-comments').addEventListener('input', autoGrowComments);
 
-Array.prototype.forEach.call(document.querySelectorAll('.clear-btn'), function (button) {
+Array.prototype.forEach.call(document.querySelectorAll('.clear-btn[data-canvas]'), function (button) {
     button.addEventListener('click', function () {
         document.getElementById(button.getAttribute('data-canvas')).clearPad();
     });
 });
 
+document.getElementById('btn-clear-existing-supervisor').addEventListener('click', function () {
+    clearedSupervisor = true;
+    document.getElementById('existing-supervisor-wrap').classList.add('hidden');
+});
+document.getElementById('btn-clear-existing-manager').addEventListener('click', function () {
+    clearedManager = true;
+    document.getElementById('existing-manager-wrap').classList.add('hidden');
+});
+
 document.getElementById('rows').addEventListener('click', function (event) {
     var target = findButton(event.target, 'btn-review', this);
-    if (target) openReview(parseInt(target.getAttribute('data-index'), 10));
+    if (target) {
+        openReview(parseInt(target.getAttribute('data-index'), 10));
+        return;
+    }
+    var deleteTarget = findButton(event.target, 'btn-delete', this);
+    if (deleteTarget) deleteSubmission(parseInt(deleteTarget.getAttribute('data-index'), 10));
 });
 
 document.getElementById('btn-back-to-list').addEventListener('click', function () {
@@ -842,6 +1002,7 @@ document.getElementById('btnLoadRoster').addEventListener('click', loadRoster);
 document.getElementById('btnReloadRoster').addEventListener('click', loadRoster);
 document.getElementById('rosterFile').addEventListener('change', handleRosterFile);
 document.getElementById('btnUploadRoster').addEventListener('click', uploadRoster);
+document.getElementById('btn-save-subject').addEventListener('click', saveSubject);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
 document.getElementById('btn-save-review').addEventListener('click', function () { saveReview(); });
 document.getElementById('btn-save-review-pdf').addEventListener('click', function () {

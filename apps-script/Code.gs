@@ -12,6 +12,7 @@
 
 var SHEET_NAME = 'Submissions';
 var ROSTER_SHEET = 'Roster';
+var SETTINGS_SHEET = 'Settings';
 var ADMIN_PASSWORD = 'CHANGE_THIS_PASSWORD';
 
 var SUBMISSION_HEADERS = [
@@ -43,6 +44,8 @@ function doGet(e) {
     }
   } else if (action === 'lookup') {
     result = lookupStaff(params.id || '', params.staff || '');
+  } else if (action === 'settings') {
+    result = { ok: true, subject: readSetting('Default Subject') };
   } else {
     result = { ok: true, message: 'Explanation Letter endpoint is active.' };
   }
@@ -61,7 +64,29 @@ function doPost(e) {
       return uploadRoster(payload.rows || []);
     }
 
+    if (payload.action === 'saveSettings') {
+      if (payload.password !== ADMIN_PASSWORD) {
+        return output({ ok: false, error: 'Incorrect password.' });
+      }
+      saveSetting('Default Subject', String(payload.subject || '').trim());
+      return output({ ok: true, subject: String(payload.subject || '').trim() });
+    }
+
     var sheet = ensureSheet();
+
+    if (payload.action === 'delete') {
+      if (payload.password !== ADMIN_PASSWORD) {
+        return output({ ok: false, error: 'Incorrect password.' });
+      }
+      var lastRow = sheet.getLastRow();
+      for (var d = lastRow; d >= 2; d--) {
+        if (String(sheet.getRange(d, 13).getValue()) === String(payload.id || '')) {
+          sheet.deleteRow(d);
+          return output({ ok: true, id: payload.id });
+        }
+      }
+      return output({ ok: false, error: 'Submission not found.' });
+    }
 
     if (payload.action === 'update') {
       var last = sheet.getLastRow();
@@ -73,6 +98,12 @@ function doPost(e) {
           }
           if (payload.managerSignature) {
             sheet.getRange(r, 12).setValue(payload.managerSignature);
+          }
+          if (payload.clearSupervisorSignature) {
+            sheet.getRange(r, 11).setValue('');
+          }
+          if (payload.clearManagerSignature) {
+            sheet.getRange(r, 12).setValue('');
           }
           sheet.getRange(r, 14).setValue(new Date());
           return output({ ok: true, id: payload.id });
@@ -141,6 +172,39 @@ function ensureRosterSheet() {
   return sheet;
 }
 
+function ensureSettingsSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SETTINGS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(SETTINGS_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]);
+  }
+  return sheet;
+}
+
+function readSetting(key) {
+  var sheet = ensureSettingsSheet();
+  var last = sheet.getLastRow();
+  for (var r = 2; r <= last; r++) {
+    if (String(sheet.getRange(r, 1).getValue()) === key) {
+      return String(sheet.getRange(r, 2).getValue());
+    }
+  }
+  return '';
+}
+
+function saveSetting(key, value) {
+  var sheet = ensureSettingsSheet();
+  var last = sheet.getLastRow();
+  for (var r = 2; r <= last; r++) {
+    if (String(sheet.getRange(r, 1).getValue()) === key) {
+      sheet.getRange(r, 2).setValue(value);
+      return;
+    }
+  }
+  sheet.appendRow([key, value]);
+}
+
 function uploadRoster(rows) {
   var sheet = ensureRosterSheet();
   if (sheet.getLastRow() > 1) {
@@ -203,7 +267,8 @@ function lookupStaff(id, staff) {
         staff: String(row[0]),
         name: String(row[1]),
         shift: String(row[2]),
-        id: String(row[3])
+        id: String(row[3]),
+        subject: readSetting('Default Subject')
       };
     }
   }
