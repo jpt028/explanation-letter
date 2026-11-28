@@ -84,8 +84,8 @@ Use **Copy** or **Open** to get that staff member's link.
 4. Draw the Supervisor's Signature and/or Manager's Signature by touch. The pads are active on phones and tablets.
 5. If an old/wrong saved signature is shown, tap **Remove saved signature** for that field before saving.
 6. Click either:
-   - **Save Review** - saves comments and signatures to the Sheet.
-   - **Save Review as PDF** - saves, then downloads the finished letter.
+   - **Save Review** - saves comments and signatures to the Sheet and shows a large **REVIEW SAVED** confirmation.
+   - **Save Review as PDF** - saves, shows the confirmation, then downloads the finished letter.
 7. If a staff member submitted more than once, tap **Delete** on the duplicate row you do not want.
 
 PDF files are named:
