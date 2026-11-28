@@ -36,6 +36,10 @@
 Live links:
 - Staff form: https://jpt028.github.io/explanation-letter/
 - Admin page: https://jpt028.github.io/explanation-letter/admin.html
+- Latest cache-busted staff form: https://jpt028.github.io/explanation-letter/?v=20261128j
+- Latest cache-busted admin page: https://jpt028.github.io/explanation-letter/admin.html?v=20261128j
+
+Use the cache-busted links when opening the site after a new update. The admin page also shows its version number near the top.
 
 ## New workflow
 
