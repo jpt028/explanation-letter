@@ -25,6 +25,10 @@
     .actions { margin-bottom: 12px; }
     #tableWrap, #rosterWrap { overflow-x: auto; }
     .hidden { display: none; }
+    .portal-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: -2px 0 12px; font-size: 12px; }
+    .portal-nav a { color: #155b8a; font-weight: bold; text-decoration: none; }
+    .portal-nav a:hover { text-decoration: underline; }
+    .portal-nav button { min-height: 32px; padding: 5px 11px; border: 1px solid #b9c8d2; border-radius: 5px; background: #fff; color: #2c3e50; font-size: 12px; cursor: pointer; }
     .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20000; }
     .overlay.hidden { display: none; }
     .dialog { width: 100%; max-width: 420px; background: #fff; padding: 24px; border-radius: 8px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
@@ -85,7 +89,11 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261128k</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261201a</div>
+<div class="portal-nav">
+    <a href="https://jpt028.github.io/">Staff Forms Portal</a>
+    <button type="button" id="btn-logout">Log out</button>
+</div>
 <div id="status"></div>
 
 <div class="login panel" id="loginBox">
@@ -210,7 +218,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261128k"></script>
+<script src="config.js?v=20261201a"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -365,7 +373,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261128k';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201a';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
@@ -408,6 +416,7 @@ function handleData(data) {
     }
     allRows = data.rows || [];
     adminPassword = document.getElementById('password').value;
+    storeSharedPassword(adminPassword);
     renderTable(allRows);
     document.getElementById('count').textContent = allRows.length + ' submission(s)';
     document.getElementById('loginBox').classList.add('hidden');
@@ -426,6 +435,7 @@ function handleRosterData(data) {
     }
     allRoster = data.rows || [];
     adminPassword = document.getElementById('password').value || adminPassword;
+    storeSharedPassword(adminPassword);
     document.getElementById('loginBox').classList.add('hidden');
     document.getElementById('rosterPanel').classList.remove('hidden');
     document.getElementById('rosterWrap').classList.remove('hidden');
@@ -1201,6 +1211,35 @@ document.getElementById('btn-save-review-pdf').addEventListener('click', functio
 });
 document.getElementById('btn-review-saved-ok').addEventListener('click', hideReviewSavedPopup);
 document.getElementById('btn-error-save-ok').addEventListener('click', hideErrorSaveNotice);
+
+var SHARED_ADMIN_KEY = 'staffFormsAdminPassword';
+
+function readSharedPassword() {
+    try {
+        return sessionStorage.getItem(SHARED_ADMIN_KEY) || '';
+    } catch (err) {
+        return '';
+    }
+}
+
+function storeSharedPassword(value) {
+    try {
+        if (value) sessionStorage.setItem(SHARED_ADMIN_KEY, value);
+        else sessionStorage.removeItem(SHARED_ADMIN_KEY);
+    } catch (err) {}
+}
+
+document.getElementById('btn-logout').addEventListener('click', function () {
+    storeSharedPassword('');
+    window.location.href = 'https://jpt028.github.io/';
+});
+
+(function initSharedLogin() {
+    var shared = readSharedPassword();
+    if (!shared) return;
+    document.getElementById('password').value = shared;
+    loadRows();
+})();
 </script>
 </body>
 </html>
