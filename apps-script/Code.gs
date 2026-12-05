@@ -268,12 +268,20 @@ function uploadRoster(rows) {
   return output({ ok: true, count: outputRows.length });
 }
 
+function looksLikeUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || '').trim());
+}
+
 function readRows() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet || sheet.getLastRow() < 2) return [];
   var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, SUBMISSION_HEADERS.length);
-  return range.getValues().map(function (row) {
+  // The EL and RTW apps share one spreadsheet. Only return rows that have an
+  // explanation-letter UUID in the ID column (RTW rows carry a file name there).
+  return range.getValues().filter(function (row) {
+    return looksLikeUuid(row[12]);
+  }).map(function (row) {
     return row.map(function (cell) {
       return cell instanceof Date ? cell.toISOString() : cell;
     });
