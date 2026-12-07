@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207d</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207e</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207d"></script>
+<script src="config.js?v=20261207e"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -624,21 +624,26 @@ function formatReportDate(value) {
     return match[3] + ' ' + month + ' ' + match[1];
 }
 
+function cleanReportPart(value) {
+    return String(value == null ? '' : value)
+        .replace(/\s*[\r\n]+\s*/g, ' ')
+        .trim();
+}
+
 function errorReportLine(row) {
+    var ref = cleanReportPart(row[6]); // Receipt Ref. #
+    var uin = cleanReportPart(row[7]); // UIN #
     var parts = [
-        formatReportDate(row[1]), // Receipt Date
-        row[5],                  // Location
-        row[6],                  // Receipt Ref. #
-        row[7],                  // UIN #
-        row[8],                  // Error Description
-        row[9]                   // Remarks
+        formatReportDate(row[1]),            // Receipt Date
+        cleanReportPart(row[5]),             // Location
+        ref ? 'Ref# ' + ref : '',           // Receipt Ref. # with label
+        uin ? 'UIN ' + uin : '',            // UIN # with label
+        cleanReportPart(row[8]),             // Error Description
+        cleanReportPart(row[9])              // Remarks
     ];
     var kept = [];
     for (var i = 0; i < parts.length; i++) {
-        var text = String(parts[i] == null ? '' : parts[i])
-            .replace(/\s*[\r\n]+\s*/g, ' ')
-            .trim();
-        if (text) kept.push(text);
+        if (parts[i]) kept.push(parts[i]);
     }
     return kept.join(', ');
 }
