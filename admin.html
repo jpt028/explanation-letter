@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207g</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207h</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207g"></script>
+<script src="config.js?v=20261207h"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -381,7 +381,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261207g';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261207h';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
@@ -664,9 +664,18 @@ function errorReportTime(row) {
     return isNaN(time) ? 0 : time;
 }
 
-function reportPhotoUrl(staffNo) {
+function reportPhotoUrls(staffNo) {
     var entry = reportPhotos[normalizeStaffKey(staffNo)];
-    return entry ? entry.url : '';
+    if (!entry || !entry.items.length) return [];
+    var sorted = entry.items.slice().sort(function (a, b) {
+        return a.time - b.time;
+    });
+    var out = [];
+    sorted.forEach(function (item) {
+        var url = driveImageUrl(item.url);
+        if (url && out.indexOf(url) === -1) out.push(url);
+    });
+    return out;
 }
 
 // The sheet stores a Drive share link; turn it into a URL an <img> can show.
@@ -680,8 +689,10 @@ function driveImageUrl(url) {
 
 function linkWithPhoto(row) {
     var link = personalLink(row);
-    var photo = reportPhotoUrl(row[0]);
-    return photo ? link + '&photo=' + encodeURIComponent(driveImageUrl(photo)) : link;
+    reportPhotoUrls(row[0]).forEach(function (url) {
+        link += '&photo=' + encodeURIComponent(url);
+    });
+    return link;
 }
 
 function refreshRosterLinks() {
@@ -730,11 +741,8 @@ function fillRosterErrorsFromReports(options) {
             reportCount++;
             var photo = cleanReportPart(row[10]);
             if (photo) {
-                var time = errorReportTime(row);
-                var seen = reportPhotos[key];
-                if (!seen || time >= seen.time) {
-                    reportPhotos[key] = { url: photo, time: time };
-                }
+                if (!reportPhotos[key]) reportPhotos[key] = { items: [] };
+                reportPhotos[key].items.push({ url: photo, time: errorReportTime(row) });
             }
         });
         for (var key in groups) {
