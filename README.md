@@ -97,7 +97,8 @@ Use the cache-busted links when opening the site after a new update. The admin p
    - Each saved description appears automatically only in that staff member's personal form.
    - The personal link also carries the saved description, so staff see it when they open the link.
    - **Open** and **Copy** also attach the photos from that staff member's Error
-     Report Form reports, matched by Staff No. Each report photo gets its own
+     Report Form reports, matched by Staff No. The letter itself is unchanged;
+     photos come after the signature, one photo per page. Each report photo gets its own
      page in the letter: page 1 stays the letter, and photos start on page 2
      (page 3, 4, ... when there are several). This works for Print and Save as PDF.
      Staff with no report yet get the usual one-page link.
