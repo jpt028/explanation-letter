@@ -84,8 +84,10 @@ Use the cache-busted links when opening the site after a new update. The admin p
      `Location, Receipt Ref. #, UIN #, Error Description, Remarks`.
      Empty parts are skipped, and a staff member with several reports gets one
      line per report, oldest first.
-   - The fill button only changes the boxes on screen. Review the text, then click
-     **Save all error descriptions** to store it.
+   - The fill button only changes the boxes on screen. Empty boxes are also
+     filled automatically when the roster loads; boxes that already have text
+     are left alone. Review the text, then click **Save all error descriptions**
+     to store it.
    - If some boxes already have text, you are asked whether to replace it or fill
      only the empty ones.
    - The description box expands as you type, so long text is fully visible.

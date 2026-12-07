@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261205a</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207c</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207b"></script>
+<script src="config.js?v=20261207c"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -454,6 +454,7 @@ function handleRosterData(data) {
     renderRoster(allRoster);
     setRosterStatus(allRoster.length + ' staff member(s) loaded.');
     loadSettings();
+    fillRosterErrorsFromReports({ auto: true });
 }
 
 function loadRows() {
@@ -605,7 +606,12 @@ function saveAllRosterErrors() {
 }
 
 function normalizeStaffKey(value) {
-    return String(value == null ? '' : value).trim().toLowerCase();
+    var text = String(value == null ? '' : value)
+        .trim()
+        .toUpperCase()
+        .replace(/[\s\-_.]/g, '');
+    if (/^\d+$/.test(text)) text = text.replace(/^0+/, '') || '0';
+    return text;
 }
 
 function errorReportLine(row) {
@@ -625,7 +631,8 @@ function errorReportTime(row) {
     return isNaN(time) ? 0 : time;
 }
 
-function fillRosterErrorsFromReports() {
+function fillRosterErrorsFromReports(options) {
+    var auto = !!(options && options.auto);
     var url = window.EXPLANATION_CONFIG && EXPLANATION_CONFIG.errorReportUrl;
     if (!url || String(url).indexOf('PASTE_') === 0) {
         setRosterStatus('Set errorReportUrl in config.js to the Error Report Form /exec URL first.');
@@ -641,10 +648,14 @@ function fillRosterErrorsFromReports() {
         return;
     }
 
-    setRosterStatus('Loading error reports...');
+    if (!auto) setRosterStatus('Loading error reports...');
     jsonpFrom(url, { action: 'list', password: password }, function (data) {
         if (!data || !data.ok) {
-            setRosterStatus((data && data.error) || 'Could not load the error reports.');
+            var problem = (data && data.error) || 'Could not load the error reports.';
+            if (/incorrect password/i.test(problem)) {
+                problem = 'The Error Report Form backend rejected the admin password. Both Apps Script projects must use the same ADMIN_PASSWORD.';
+            }
+            setRosterStatus(problem);
             return;
         }
 
@@ -670,8 +681,11 @@ function fillRosterErrorsFromReports() {
             var field = document.getElementById('roster-error-' + index);
             if (field && String(field.value || '').trim()) existing++;
         });
-        var overwrite = true;
-        if (existing > 0) {
+
+        // The automatic run on load only fills empty boxes. The button asks
+        // before replacing text that is already there.
+        var overwrite = false;
+        if (!auto && existing > 0) {
             overwrite = window.confirm(existing + ' staff member(s) already have an error description.\n\n' +
                 'OK = replace their text with the error reports.\n' +
                 'Cancel = keep their text and fill only the empty ones.');
@@ -680,10 +694,15 @@ function fillRosterErrorsFromReports() {
         var filled = 0;
         var skipped = 0;
         var matched = 0;
+        var unmatched = [];
         allRoster.forEach(function (row, index) {
-            var list = groups[normalizeStaffKey(row[0])];
             var field = document.getElementById('roster-error-' + index);
-            if (!field || !list || !list.length) return;
+            if (!field) return;
+            var list = groups[normalizeStaffKey(row[0])];
+            if (!list || !list.length) {
+                unmatched.push(String(row[0] || '').trim());
+                return;
+            }
             matched++;
             if (String(field.value || '').trim() && !overwrite) {
                 skipped++;
@@ -699,9 +718,19 @@ function fillRosterErrorsFromReports() {
         });
 
         if (!filled) {
-            setRosterStatus(reportCount
-                ? 'Nothing changed. ' + matched + ' staff matched, ' + skipped + ' kept their existing text.'
-                : 'No error reports were found yet.');
+            if (!reportCount) {
+                setRosterStatus('No error reports were found yet.');
+                return;
+            }
+            var reportNumbers = [];
+            Object.keys(groups).slice(0, 10).forEach(function (groupKey) {
+                var row = groups[groupKey][0];
+                reportNumbers.push(String(row[2] == null ? '' : row[2]).trim());
+            });
+            setRosterStatus('No boxes changed. ' + matched + ' staff matched, ' + skipped +
+                ' already had text. Roster staff numbers: ' +
+                (unmatched.slice(0, 10).join(', ') || 'none') +
+                '. Error report staff numbers: ' + reportNumbers.join(', ') + '.');
             return;
         }
         setRosterStatus(filled + ' staff filled from ' + reportCount + ' error report(s). ' +
@@ -1323,7 +1352,9 @@ document.getElementById('btnReloadRoster').addEventListener('click', loadRoster)
 document.getElementById('rosterFile').addEventListener('change', handleRosterFile);
 document.getElementById('btnUploadRoster').addEventListener('click', uploadRoster);
 document.getElementById('btn-save-all-errors').addEventListener('click', saveAllRosterErrors);
-document.getElementById('btn-fill-from-reports').addEventListener('click', fillRosterErrorsFromReports);
+document.getElementById('btn-fill-from-reports').addEventListener('click', function () {
+    fillRosterErrorsFromReports();
+});
 document.getElementById('btn-save-subject').addEventListener('click', saveSubject);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
 document.getElementById('btn-save-review').addEventListener('click', function () { saveReview(); });
