@@ -26,6 +26,8 @@
     .sig-block { margin-top: 22px; }
     .sig-canvas { display: block; width: 140mm; max-width: 100%; height: 18mm; border-bottom: 1px solid #000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
     .sig-caption { display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
+    .photo-block { margin-top: 14px; page-break-inside: avoid; }
+    .photo-block img { display: block; max-width: 100%; max-height: 70mm; border: 1px solid #999; background: #fff; }
     .clear-btn { padding: 3px 10px; font-size: 11px; border: 1px solid #999; background: #f7f7f7; border-radius: 4px; cursor: pointer; }
     #message { text-align: center; min-height: 18px; font-size: 13px; color: #2c3e50; }
     .overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.65); padding: 20px; }
@@ -48,6 +50,7 @@
     .paper.output-mode textarea.comments { height: 26mm !important; min-height: 26mm; }
     .paper.output-mode .sig-block { margin-top: 8px; }
     .paper.output-mode .sig-canvas { width: 120mm; height: 14mm !important; }
+    .paper.output-mode .photo-block img { max-height: 55mm; }
 
     @media print {
         body { background: #fff; }
@@ -63,6 +66,7 @@
         .paper textarea.comments, .paper.output-mode textarea.comments { height: 26mm !important; min-height: 26mm; }
         .paper .sig-block, .paper.output-mode .sig-block { margin-top: 8px; }
         .paper .sig-canvas, .paper.output-mode .sig-canvas { width: 120mm; height: 14mm !important; }
+        .paper .photo-block img, .paper.output-mode .photo-block img { max-height: 55mm; }
     }
     @media (max-width: 820px) {
         .paper { width: 100%; margin: 0; padding: 18px; box-shadow: none; }
@@ -101,6 +105,11 @@
 
     <div class="section-label">Data Integrity Error Description:</div>
     <textarea id="f-data-integrity" class="field integrity"></textarea>
+
+    <div class="photo-block hidden" id="photoBlock">
+        <div class="section-label">Error Report Photo:</div>
+        <img id="error-photo" alt="Error report photo">
+    </div>
 
     <div class="section-label">Explanation:</div>
     <textarea id="f-explanation" class="field explanation"></textarea>
@@ -690,6 +699,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.clear-btn'), function (
 
 var staffLinkId = getQueryParam('sid');
 var staffErrorFromLink = getQueryParam('err');
+var staffPhotoFromLink = getQueryParam('photo');
 var subjectTouched = false;
 var dataIntegrityTouched = false;
 
@@ -713,6 +723,15 @@ function applyDefaultDataIntegrity(text) {
         field.value = text;
         autoGrowTextarea(field);
     }
+}
+
+function showLinkedPhoto(url) {
+    var block = document.getElementById('photoBlock');
+    var img = document.getElementById('error-photo');
+    if (!block || !img || !url) return;
+    img.onload = function () { block.classList.remove('hidden'); };
+    img.onerror = function () { block.classList.add('hidden'); };
+    img.src = url;
 }
 
 function getQueryParam(name) {
@@ -841,6 +860,9 @@ window.addEventListener('afterprint', exitOutputMode);
 
 if (staffErrorFromLink) {
     applyDefaultDataIntegrity(staffErrorFromLink);
+}
+if (staffPhotoFromLink) {
+    showLinkedPhoto(staffPhotoFromLink);
 }
 if (staffLinkId) {
     lookupStaff({ action: 'lookup', id: staffLinkId });

@@ -96,6 +96,10 @@ Use the cache-busted links when opening the site after a new update. The admin p
    - Clicking **Save error** shows a large confirmation popup.
    - Each saved description appears automatically only in that staff member's personal form.
    - The personal link also carries the saved description, so staff see it when they open the link.
+   - **Open** and **Copy** also attach the newest photo from that staff member's Error
+     Report Form report, matched by Staff No. The staff form shows it under
+     **Error Report Photo**, and it is included when the form is printed or saved as PDF.
+     Staff with no report yet get the usual link with no photo.
    - Staff can still edit the description if needed.
    - Re-uploading the roster keeps saved descriptions and personal Link IDs for matching Staff No. values.
 
