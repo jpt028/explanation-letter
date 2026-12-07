@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207c</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207d</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207c"></script>
+<script src="config.js?v=20261207d"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -614,8 +614,25 @@ function normalizeStaffKey(value) {
     return text;
 }
 
+function formatReportDate(value) {
+    var text = String(value == null ? '' : value).trim();
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (!match) return text;
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var month = months[parseInt(match[2], 10) - 1] || match[2];
+    return match[3] + ' ' + month + ' ' + match[1];
+}
+
 function errorReportLine(row) {
-    var parts = [row[5], row[6], row[7], row[8], row[9]];
+    var parts = [
+        formatReportDate(row[1]), // Receipt Date
+        row[5],                  // Location
+        row[6],                  // Receipt Ref. #
+        row[7],                  // UIN #
+        row[8],                  // Error Description
+        row[9]                   // Remarks
+    ];
     var kept = [];
     for (var i = 0; i < parts.length; i++) {
         var text = String(parts[i] == null ? '' : parts[i])

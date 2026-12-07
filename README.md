@@ -81,7 +81,7 @@ Use the cache-busted links when opening the site after a new update. The admin p
    - You can also type several descriptions and click **Save all error descriptions**.
    - **Fill from error reports** copies the details from the Error Report Form for each
      staff number. Each report becomes one line in this order:
-     `Location, Receipt Ref. #, UIN #, Error Description, Remarks`.
+     `Receipt Date, Location, Receipt Ref. #, UIN #, Error Description, Remarks`.
      Empty parts are skipped, and a staff member with several reports gets one
      line per report, oldest first.
    - The fill button only changes the boxes on screen. Empty boxes are also
