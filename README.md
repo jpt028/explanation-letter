@@ -79,6 +79,15 @@ Use the cache-busted links when opening the site after a new update. The admin p
    - If a staff member changes the subject, their change is kept.
 6. For each staff member, type their own error description in **Data Integrity Error Description**, then click **Save error**.
    - You can also type several descriptions and click **Save all error descriptions**.
+   - **Fill from error reports** copies the details from the Error Report Form for each
+     staff number. Each report becomes one line in this order:
+     `Location, Receipt Ref. #, UIN #, Error Description, Remarks`.
+     Empty parts are skipped, and a staff member with several reports gets one
+     line per report, oldest first.
+   - The fill button only changes the boxes on screen. Review the text, then click
+     **Save all error descriptions** to store it.
+   - If some boxes already have text, you are asked whether to replace it or fill
+     only the empty ones.
    - The description box expands as you type, so long text is fully visible.
    - Clicking **Save error** shows a large confirmation popup.
    - Each saved description appears automatically only in that staff member's personal form.

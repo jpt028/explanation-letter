@@ -112,6 +112,7 @@
         <button type="button" id="btnUploadRoster">Upload roster</button>
         <button type="button" id="btnReloadRoster" class="secondary">Reload roster</button>
         <button type="button" id="btn-save-all-errors" class="secondary">Save all error descriptions</button>
+        <button type="button" id="btn-fill-from-reports" class="secondary">Fill from error reports</button>
     </div>
     <div style="margin-top:10px;">
         <label for="default-subject">Subject for all staff forms:</label><br>
@@ -219,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261205a"></script>
+<script src="config.js?v=20261207b"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -261,7 +262,11 @@ function configured() {
 }
 
 function jsonpGet(params, onSuccess, onError) {
-    if (!configured()) {
+    jsonpFrom(EXPLANATION_CONFIG.appsScriptUrl, params, onSuccess, onError);
+}
+
+function jsonpFrom(baseUrl, params, onSuccess, onError) {
+    if (!baseUrl || String(baseUrl).indexOf('PASTE_') === 0) {
         onError();
         return;
     }
@@ -300,7 +305,7 @@ function jsonpGet(params, onSuccess, onError) {
         cleanup();
         onError();
     }, 20000);
-    script.src = EXPLANATION_CONFIG.appsScriptUrl + '?' + query.join('&');
+    script.src = baseUrl + '?' + query.join('&');
     document.body.appendChild(script);
 }
 
@@ -597,6 +602,114 @@ function saveAllRosterErrors() {
     }
     setRosterStatus('Saving ' + pending.length + ' error description(s)...');
     saveNext();
+}
+
+function normalizeStaffKey(value) {
+    return String(value == null ? '' : value).trim().toLowerCase();
+}
+
+function errorReportLine(row) {
+    var parts = [row[5], row[6], row[7], row[8], row[9]];
+    var kept = [];
+    for (var i = 0; i < parts.length; i++) {
+        var text = String(parts[i] == null ? '' : parts[i])
+            .replace(/\s*[\r\n]+\s*/g, ' ')
+            .trim();
+        if (text) kept.push(text);
+    }
+    return kept.join(', ');
+}
+
+function errorReportTime(row) {
+    var time = Date.parse(row[0]);
+    return isNaN(time) ? 0 : time;
+}
+
+function fillRosterErrorsFromReports() {
+    var url = window.EXPLANATION_CONFIG && EXPLANATION_CONFIG.errorReportUrl;
+    if (!url || String(url).indexOf('PASTE_') === 0) {
+        setRosterStatus('Set errorReportUrl in config.js to the Error Report Form /exec URL first.');
+        return;
+    }
+    var password = document.getElementById('password').value || adminPassword;
+    if (!password) {
+        setRosterStatus('Enter the admin password first.');
+        return;
+    }
+    if (!allRoster.length) {
+        setRosterStatus('Load the roster first.');
+        return;
+    }
+
+    setRosterStatus('Loading error reports...');
+    jsonpFrom(url, { action: 'list', password: password }, function (data) {
+        if (!data || !data.ok) {
+            setRosterStatus((data && data.error) || 'Could not load the error reports.');
+            return;
+        }
+
+        var groups = {};
+        var reportCount = 0;
+        (data.rows || []).forEach(function (row) {
+            var key = normalizeStaffKey(row[2]);
+            if (!key) return;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(row);
+            reportCount++;
+        });
+        for (var key in groups) {
+            if (Object.prototype.hasOwnProperty.call(groups, key)) {
+                groups[key].sort(function (a, b) {
+                    return errorReportTime(a) - errorReportTime(b);
+                });
+            }
+        }
+
+        var existing = 0;
+        allRoster.forEach(function (row, index) {
+            var field = document.getElementById('roster-error-' + index);
+            if (field && String(field.value || '').trim()) existing++;
+        });
+        var overwrite = true;
+        if (existing > 0) {
+            overwrite = window.confirm(existing + ' staff member(s) already have an error description.\n\n' +
+                'OK = replace their text with the error reports.\n' +
+                'Cancel = keep their text and fill only the empty ones.');
+        }
+
+        var filled = 0;
+        var skipped = 0;
+        var matched = 0;
+        allRoster.forEach(function (row, index) {
+            var list = groups[normalizeStaffKey(row[0])];
+            var field = document.getElementById('roster-error-' + index);
+            if (!field || !list || !list.length) return;
+            matched++;
+            if (String(field.value || '').trim() && !overwrite) {
+                skipped++;
+                return;
+            }
+            var text = list.map(errorReportLine).filter(function (line) {
+                return !!line;
+            }).join('\n');
+            if (!text) return;
+            field.value = text;
+            autoGrowRosterError(field);
+            filled++;
+        });
+
+        if (!filled) {
+            setRosterStatus(reportCount
+                ? 'Nothing changed. ' + matched + ' staff matched, ' + skipped + ' kept their existing text.'
+                : 'No error reports were found yet.');
+            return;
+        }
+        setRosterStatus(filled + ' staff filled from ' + reportCount + ' error report(s). ' +
+            (skipped ? skipped + ' kept their existing text. ' : '') +
+            'Review the text, then click "Save all error descriptions" to store it.');
+    }, function () {
+        setRosterStatus('Could not reach the Error Report Form backend. Check config.js and your connection.');
+    });
 }
 
 function normalizeHeader(value) {
@@ -1210,6 +1323,7 @@ document.getElementById('btnReloadRoster').addEventListener('click', loadRoster)
 document.getElementById('rosterFile').addEventListener('change', handleRosterFile);
 document.getElementById('btnUploadRoster').addEventListener('click', uploadRoster);
 document.getElementById('btn-save-all-errors').addEventListener('click', saveAllRosterErrors);
+document.getElementById('btn-fill-from-reports').addEventListener('click', fillRosterErrorsFromReports);
 document.getElementById('btn-save-subject').addEventListener('click', saveSubject);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
 document.getElementById('btn-save-review').addEventListener('click', function () { saveReview(); });
