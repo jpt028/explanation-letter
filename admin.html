@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207f</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207g</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207f"></script>
+<script src="config.js?v=20261207g"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -381,7 +381,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261207f';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261207g';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
@@ -721,6 +721,7 @@ function fillRosterErrorsFromReports(options) {
 
         var groups = {};
         var reportCount = 0;
+        reportPhotos = {};
         (data.rows || []).forEach(function (row) {
             var key = normalizeStaffKey(row[2]);
             if (!key) return;
