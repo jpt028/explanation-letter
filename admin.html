@@ -90,7 +90,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261207i</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261208a</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261207i"></script>
+<script src="config.js?v=20261208a"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -632,6 +632,14 @@ function cleanReportPart(value) {
         .trim();
 }
 
+// A report can carry several photos; the sheet stores one URL per line.
+function reportPhotoList(value) {
+    return String(value == null ? '' : value)
+        .split(/[\r\n]+/)
+        .map(function (item) { return item.trim(); })
+        .filter(function (item) { return !!item; });
+}
+
 // Avoid "UIN UIN 123" if someone typed the label into the form field.
 function labeledReportPart(value, prefix) {
     var text = cleanReportPart(value);
@@ -739,10 +747,12 @@ function fillRosterErrorsFromReports(options) {
             if (!groups[key]) groups[key] = [];
             groups[key].push(row);
             reportCount++;
-            var photo = cleanReportPart(row[10]);
-            if (photo) {
+            var photos = reportPhotoList(row[10]);
+            if (photos.length) {
                 if (!reportPhotos[key]) reportPhotos[key] = { items: [] };
-                reportPhotos[key].items.push({ url: photo, time: errorReportTime(row) });
+                photos.forEach(function (photo) {
+                    reportPhotos[key].items.push({ url: photo, time: errorReportTime(row) });
+                });
             }
         });
         for (var key in groups) {
