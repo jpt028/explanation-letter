@@ -329,7 +329,11 @@ function clearAllData() {
   var backupName = '';
   if (backupRows.length) {
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT', 'yyyy-MM-dd HH-mm-ss');
-    backupName = 'Backup ' + stamp;
+    var baseName = 'Backup ' + stamp;
+    backupName = baseName;
+    for (var attempt = 2; sheet.getParent().getSheetByName(backupName); attempt++) {
+      backupName = baseName + ' (' + attempt + ')';
+    }
     var copy = sheet.getParent().insertSheet();
     copy.setName(backupName);
     copy.getRange(1, 1, 1, SUBMISSION_HEADERS.length).setValues([SUBMISSION_HEADERS]);
