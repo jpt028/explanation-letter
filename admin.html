@@ -18,6 +18,8 @@
     .panel button { background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
     .panel button.secondary { background: #607d8b; }
     .panel button.danger { background: #b71c1c; }
+    #btn-clear-all { padding: 10px 14px; margin: 0 0 8px 0; background: #b71c1c; color: #fff; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; }
+    #btn-clear-all:disabled { opacity: 0.6; cursor: default; }
     #status, #rosterStatus { min-height: 20px; font-size: 14px; margin-bottom: 12px; color: #2c3e50; }
     .thumb { max-width: 110px; max-height: 45px; border: 1px solid #ddd; background: #fff; }
     table { width: 100%; border-collapse: collapse; background: #fff; font-size: 12px; }
@@ -131,7 +133,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261209b</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261209c</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -167,6 +169,7 @@
 <div class="actions hidden" id="actions">
     <button type="button" id="btnRefresh" class="secondary">Refresh all</button>
     <button type="button" id="btnCsv">Export CSV</button>
+    <button type="button" id="btn-clear-all">Back up &amp; clear all</button>
     <span id="count"></span>
 </div>
 
@@ -282,7 +285,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261209b"></script>
+<script src="config.js?v=20261209c"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -1508,6 +1511,53 @@ function exportCsv() {
     link.remove();
 }
 
+function clearAllSubmissions() {
+    var password = document.getElementById('password').value || adminPassword;
+    if (!password) {
+        setStatus('Log in first.');
+        return;
+    }
+    var typed = window.prompt(
+        'This will:\n' +
+        '1. Copy every explanation letter into a new backup tab in the Google Sheet\n' +
+        '2. Delete all explanation letters from the list\n' +
+        '3. Clear every Data Integrity Error Description in the roster\n\n' +
+        'Type CLEAR to continue.'
+    );
+    if (typed === null) return;
+    if (String(typed).trim().toUpperCase() !== 'CLEAR') {
+        setStatus('Clear cancelled. Nothing was changed.');
+        return;
+    }
+    var button = document.getElementById('btn-clear-all');
+    button.disabled = true;
+    setStatus('Backing up and clearing...');
+    jsonpGet({ action: 'clearAll', password: password }, function (data) {
+        button.disabled = false;
+        if (data && data.ok && typeof data.removed === 'number') {
+            allRows = [];
+            renderTable(allRows);
+            document.getElementById('count').textContent = '0 submission(s)';
+            document.getElementById('editor').classList.add('hidden');
+            currentReviewIndex = -1;
+            allRoster.forEach(function (row) { row[5] = ''; });
+            if (allRoster.length) renderRoster(allRoster);
+            setStatus('Backup saved as "' + (data.backupSheet || 'backup tab') +
+                '": removed ' + data.removed + ' submission(s) and cleared ' +
+                (data.rosterCleared || 0) + ' roster description(s).');
+            return;
+        }
+        if (data && data.ok === false) {
+            setStatus(data.error || 'Could not clear the data.');
+            return;
+        }
+        setStatus('Please redeploy Code.gs (New version) before clearing.');
+    }, function () {
+        button.disabled = false;
+        setStatus('Could not confirm the clear. Click Refresh all to check.');
+    });
+}
+
 function deleteSubmission(index) {
     var row = allRows[index];
     if (!row) return;
@@ -1577,6 +1627,7 @@ document.getElementById('btn-fill-from-reports').addEventListener('click', funct
 });
 document.getElementById('btn-save-subject').addEventListener('click', saveSubject);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
+document.getElementById('btn-clear-all').addEventListener('click', clearAllSubmissions);
 document.getElementById('btn-save-review').addEventListener('click', function () { saveReview(); });
 document.getElementById('btn-save-review-pdf').addEventListener('click', function () {
     saveReview(function () { saveReviewPDF(); });

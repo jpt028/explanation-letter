@@ -53,6 +53,12 @@ function doGet(e) {
       subject: readSetting('Default Subject'),
       rosterDescriptions: true
     };
+  } else if (action === 'clearAll') {
+    if (!isAdmin(params.password)) {
+      result = { ok: false, error: 'Incorrect password.' };
+    } else {
+      result = clearAllData();
+    }
   } else {
     result = { ok: true, message: 'Explanation Letter endpoint is active.' };
   }
@@ -297,6 +303,53 @@ function readRoster() {
       return cell instanceof Date ? cell.toISOString() : cell;
     });
   });
+}
+
+function isExplanationRow(row) {
+  // The EL and RTW apps share one spreadsheet. Explanation letters carry a UUID
+  // in the ID column; RTW rows must be left alone.
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(row[12] || '').trim());
+}
+
+function clearAllData() {
+  var sheet = ensureSheet();
+  var lastRow = sheet.getLastRow();
+  var backupRows = [];
+  var keptRows = [];
+
+  if (lastRow > 1) {
+    var values = sheet.getRange(2, 1, lastRow - 1, SUBMISSION_HEADERS.length).getValues();
+    for (var i = 0; i < values.length; i++) {
+      if (isExplanationRow(values[i])) backupRows.push(values[i]);
+      else keptRows.push(values[i]);
+    }
+  }
+
+  // Back up first, so a failed copy leaves the sheet untouched.
+  var backupName = '';
+  if (backupRows.length) {
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT', 'yyyy-MM-dd HH-mm-ss');
+    backupName = 'Backup ' + stamp;
+    var copy = sheet.getParent().insertSheet();
+    copy.setName(backupName);
+    copy.getRange(1, 1, 1, SUBMISSION_HEADERS.length).setValues([SUBMISSION_HEADERS]);
+    copy.getRange(2, 1, backupRows.length, SUBMISSION_HEADERS.length).setValues(backupRows);
+
+    var dataRange = sheet.getRange(2, 1, lastRow - 1, SUBMISSION_HEADERS.length);
+    dataRange.clearContent();
+    if (keptRows.length) {
+      sheet.getRange(2, 1, keptRows.length, SUBMISSION_HEADERS.length).setValues(keptRows);
+    }
+  }
+
+  var rosterCleared = 0;
+  var roster = ensureRosterSheet();
+  if (roster.getLastRow() > 1) {
+    rosterCleared = roster.getLastRow() - 1;
+    roster.getRange(2, 6, rosterCleared, 1).clearContent();
+  }
+
+  return { ok: true, removed: backupRows.length, rosterCleared: rosterCleared, backupSheet: backupName };
 }
 
 function lookupStaff(id, staff) {
