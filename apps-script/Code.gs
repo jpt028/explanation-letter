@@ -424,7 +424,30 @@ function restoreBackup(name) {
     sheet.getRange(sheet.getLastRow() + 1, 1, toAdd.length, SUBMISSION_HEADERS.length).setValues(toAdd);
   }
 
-  return { ok: true, restored: toAdd.length, skipped: skipped, backup: wanted };
+  // The clear also blanked the roster descriptions; refill only empty cells.
+  var rosterFilled = 0;
+  if (toAdd.length) {
+    var roster = ensureRosterSheet();
+    var rosterLast = roster.getLastRow();
+    if (rosterLast > 1) {
+      var rosterRows = roster.getRange(2, 1, rosterLast - 1, 6).getValues();
+      var byStaff = {};
+      for (var k = 0; k < rosterRows.length; k++) {
+        byStaff[String(rosterRows[k][0] || '').trim()] = k;
+      }
+      for (var t = 0; t < toAdd.length; t++) {
+        var staff = String(toAdd[t][3] || '').trim();
+        var desc = toAdd[t][6];
+        if (!staff || !String(desc || '').trim()) continue;
+        var at = byStaff[staff];
+        if (at === undefined || String(rosterRows[at][5] || '').trim()) continue;
+        roster.getRange(at + 2, 6).setValue(desc);
+        rosterFilled++;
+      }
+    }
+  }
+
+  return { ok: true, restored: toAdd.length, skipped: skipped, rosterFilled: rosterFilled, backup: wanted };
 }
 
 function lookupStaff(id, staff) {

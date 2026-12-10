@@ -1638,7 +1638,8 @@ function restoreFromBackup() {
         if (data && data.ok && typeof data.restored === 'number') {
             closeRestoreBackup();
             pendingListStatus = 'Restored ' + data.restored + ' letter(s) from "' +
-                (data.backup || name) + '"; skipped ' + (data.skipped || 0) + ' already present.';
+                (data.backup || name) + '"; skipped ' + (data.skipped || 0) + ' already present' +
+                (data.rosterFilled ? '; refilled ' + data.rosterFilled + ' roster description(s)' : '') + '.';
             loadRows();
             return;
         }
