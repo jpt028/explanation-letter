@@ -161,4 +161,4 @@ The saved HTML file from the staff form uses the same naming pattern:
 - Anyone with a form link can submit, but only you can view submissions through the admin page.
 - If you redeploy the Apps Script and get a new `/exec` URL, update `config.js` and push again.
 - Editing an Apps Script deployment does not update old URLs. Always create a new deployment and use the new URL.
-- Roster links, default subject, per-staff error descriptions, deleting duplicate submissions, and clearing saved signatures all require the latest `apps-script/Code.gs` deployment.
+- Roster links, default subject, per-staff error descriptions, deleting duplicate submissions, clearing saved signatures, "Back up & clear all", and "Restore from backup" all require the latest `apps-script/Code.gs` deployment.

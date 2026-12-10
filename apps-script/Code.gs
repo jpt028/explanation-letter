@@ -59,6 +59,18 @@ function doGet(e) {
     } else {
       result = clearAllData();
     }
+  } else if (action === 'backups') {
+    if (!isAdmin(params.password)) {
+      result = { ok: false, error: 'Incorrect password.' };
+    } else {
+      result = listBackups();
+    }
+  } else if (action === 'restore') {
+    if (!isAdmin(params.password)) {
+      result = { ok: false, error: 'Incorrect password.' };
+    } else {
+      result = restoreBackup(params.name || '');
+    }
   } else {
     result = { ok: true, message: 'Explanation Letter endpoint is active.' };
   }
@@ -354,6 +366,65 @@ function clearAllData() {
   }
 
   return { ok: true, removed: backupRows.length, rosterCleared: rosterCleared, backupSheet: backupName };
+}
+
+function listBackups() {
+  var sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
+  var backups = [];
+  for (var i = 0; i < sheets.length; i++) {
+    var name = sheets[i].getName();
+    if (name.indexOf('Backup ') !== 0) continue;
+    backups.push({ name: name, rows: Math.max(0, sheets[i].getLastRow() - 1) });
+  }
+  backups.sort(function (a, b) { return a.name < b.name ? 1 : -1; });
+  return { ok: true, backups: backups };
+}
+
+function restoreBackup(name) {
+  var wanted = String(name || '').trim();
+  if (wanted.indexOf('Backup ') !== 0) {
+    return { ok: false, error: 'Unknown backup tab.' };
+  }
+  var spread = SpreadsheetApp.getActiveSpreadsheet();
+  var backup = spread.getSheetByName(wanted);
+  if (!backup) {
+    return { ok: false, error: 'That backup tab no longer exists.' };
+  }
+  var sheet = ensureSheet();
+  var lastRow = backup.getLastRow();
+  if (lastRow < 2) {
+    return { ok: true, restored: 0, skipped: 0, backup: wanted };
+  }
+  var rows = backup.getRange(2, 1, lastRow - 1, SUBMISSION_HEADERS.length).getValues();
+
+  // Skip letters that are already in the list, so restoring twice is safe.
+  var existing = {};
+  var subLast = sheet.getLastRow();
+  if (subLast > 1) {
+    var ids = sheet.getRange(2, 13, subLast - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      existing[String(ids[i][0]).trim()] = true;
+    }
+  }
+
+  var toAdd = [];
+  var skipped = 0;
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var id = String(row[12] || '').trim();
+    if (!isExplanationRow(row) || !id || existing[id]) {
+      skipped++;
+      continue;
+    }
+    existing[id] = true;
+    toAdd.push(row);
+  }
+
+  if (toAdd.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, toAdd.length, SUBMISSION_HEADERS.length).setValues(toAdd);
+  }
+
+  return { ok: true, restored: toAdd.length, skipped: skipped, backup: wanted };
 }
 
 function lookupStaff(id, staff) {
