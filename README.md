@@ -118,7 +118,7 @@ Use **Copy** or **Open** to get that staff member's link.
 
 ### 3. Staff complete the form
 - Staff check the prefilled Data Integrity Error Description and fill in the Explanation. The screen shows the same official STAFF EXPLANATION sheet that gets printed.
-- Staff draw their signature with touch or mouse. Supervisor and Manager signature fields are no longer shown to staff.
+- The staff page does not ask for a signature; supervisor and manager signatures are added on the admin page after review.
 - Staff tap **Submit** once. The button becomes disabled and a large **SUBMITTED** confirmation appears, so repeated taps do not create duplicate submissions.
 
 ### 4. Review, sign, and save the PDF
