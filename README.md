@@ -77,7 +77,11 @@ Use the cache-busted links when opening the site after a new update. The admin p
    - Leave it blank if you want each staff member to type their own subject.
    - The saved subject is added automatically to every personal link and to forms opened by Staff No. lookup.
    - If a staff member changes the subject, their change is kept.
-6. For each staff member, type their own error description in **Data Integrity Error Description**, then click **Save error**.
+6. Fill in **Dropdown choices for the staff form** (one name per line) and click **Save dropdown choices**.
+   - **Counter Assignment** choices appear as a dropdown on every staff form. Staff must pick one before submitting.
+   - **Area Supervisor** and **DO/DM** names also become dropdowns on the staff form.
+   - Until at least one choice is saved, those fields stay as free-text boxes so staff are not blocked.
+7. For each staff member, type their own error description in **Data Integrity Error Description**, then click **Save error**.
    - You can also type several descriptions and click **Save all error descriptions**.
    - **Fill from error reports** copies the details from the Error Report Form for each
      staff number. Each report becomes one line in this order:
@@ -161,4 +165,4 @@ The saved HTML file from the staff form uses the same naming pattern:
 - Anyone with a form link can submit, but only you can view submissions through the admin page.
 - If you redeploy the Apps Script and get a new `/exec` URL, update `config.js` and push again.
 - Editing an Apps Script deployment does not update old URLs. Always create a new deployment and use the new URL.
-- Roster links, default subject, per-staff error descriptions, deleting duplicate submissions, clearing saved signatures, "Back up & clear all", and "Restore from backup" all require the latest `apps-script/Code.gs` deployment.
+- Roster links, default subject, dropdown choices, per-staff error descriptions, deleting duplicate submissions, clearing saved signatures, "Back up & clear all", and "Restore from backup" all require the latest `apps-script/Code.gs` deployment.

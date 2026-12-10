@@ -19,7 +19,8 @@ var SUBMISSION_HEADERS = [
   'Timestamp', 'Email', 'Name', 'Staff No.', 'Shift', 'Subject',
   'Data Integrity Error Description', 'Explanation', 'Staff Signature',
   'Supervisor Comments', 'Supervisor Signature', 'Manager Signature',
-  'ID', 'Reviewed At', 'Link ID'
+  'ID', 'Reviewed At', 'Link ID', 'Counter Assignment',
+  'Area Supervisor', 'DO/DM'
 ];
 
 var ROSTER_HEADERS = [
@@ -51,6 +52,9 @@ function doGet(e) {
     result = {
       ok: true,
       subject: readSetting('Default Subject'),
+      counters: readNameList('Counter Assignments'),
+      supervisors: readNameList('Area Supervisors'),
+      dodms: readNameList('DO/DM Names'),
       rosterDescriptions: true
     };
   } else if (action === 'clearAll') {
@@ -93,8 +97,25 @@ function doPost(e) {
       if (payload.password !== ADMIN_PASSWORD) {
         return output({ ok: false, error: 'Incorrect password.' });
       }
-      saveSetting('Default Subject', String(payload.subject || '').trim());
-      return output({ ok: true, subject: String(payload.subject || '').trim() });
+      if (payload.subject !== undefined && payload.subject !== null) {
+        saveSetting('Default Subject', String(payload.subject).trim());
+      }
+      if (payload.counters !== undefined && payload.counters !== null) {
+        saveSetting('Counter Assignments', cleanNameList(payload.counters).join('\n'));
+      }
+      if (payload.supervisors !== undefined && payload.supervisors !== null) {
+        saveSetting('Area Supervisors', cleanNameList(payload.supervisors).join('\n'));
+      }
+      if (payload.dodms !== undefined && payload.dodms !== null) {
+        saveSetting('DO/DM Names', cleanNameList(payload.dodms).join('\n'));
+      }
+      return output({
+        ok: true,
+        subject: readSetting('Default Subject'),
+        counters: readNameList('Counter Assignments'),
+        supervisors: readNameList('Area Supervisors'),
+        dodms: readNameList('DO/DM Names')
+      });
     }
 
     if (payload.action === 'saveRosterDataIntegrity') {
@@ -145,6 +166,12 @@ function doPost(e) {
           if (payload.clearManagerSignature) {
             sheet.getRange(r, 12).setValue('');
           }
+          if (typeof payload.areaSupervisor === 'string') {
+            sheet.getRange(r, 17).setValue(payload.areaSupervisor);
+          }
+          if (typeof payload.doDm === 'string') {
+            sheet.getRange(r, 18).setValue(payload.doDm);
+          }
           sheet.getRange(r, 14).setValue(new Date());
           return output({ ok: true, id: payload.id });
         }
@@ -168,7 +195,10 @@ function doPost(e) {
       payload.managerSignature || '',
       id,
       '',
-      payload.linkId || ''
+      payload.linkId || '',
+      payload.counter || '',
+      payload.areaSupervisor || '',
+      payload.doDm || ''
     ]);
     return output({ ok: true, id: id });
   } catch (err) {
@@ -243,6 +273,23 @@ function saveSetting(key, value) {
     }
   }
   sheet.appendRow([key, value]);
+}
+
+function cleanNameList(text) {
+  var source = Array.isArray(text) ? text.join('\n') : String(text || '');
+  var lines = source.split(/\r?\n/);
+  var names = [];
+  for (var i = 0; i < lines.length; i++) {
+    var name = String(lines[i]).trim();
+    if (!name) continue;
+    if (names.indexOf(name) !== -1) continue;
+    names.push(name);
+  }
+  return names;
+}
+
+function readNameList(key) {
+  return cleanNameList(readSetting(key));
 }
 
 function uploadRoster(rows) {

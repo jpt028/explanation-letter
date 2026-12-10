@@ -15,6 +15,8 @@
     .panel { max-width: 760px; margin-bottom: 14px; padding: 16px; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; }
     .login input, .login button, .panel button, .panel input[type="file"] { padding: 10px; margin: 0 6px 8px 0; font-size: 14px; }
     .login input, #default-subject { width: 100%; }
+    #list-counters, #list-supervisors, #list-dodms { display: block; width: 100%; min-height: 72px; margin: 4px 0 10px; padding: 8px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; border: 1px solid #b9c8d2; border-radius: 4px; }
+    #listStatus { min-height: 18px; font-size: 13px; color: #2c3e50; }
     .panel button { background: #2c3e50; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
     .panel button.secondary { background: #607d8b; }
     .panel button.danger { background: #b71c1c; }
@@ -65,7 +67,8 @@
         body { padding: 10px; }
         h1 { font-size: 20px; }
         .panel, .review { padding: 12px; }
-        .login input, .panel input[type="file"], #default-subject, #review-comments { width: 100%; font-size: 16px; }
+        .login input, .panel input[type="file"], #default-subject, #review-comments,
+        #list-counters, #list-supervisors, #list-dodms { width: 100%; font-size: 16px; }
         .panel button, .actions button, .save-btn { width: 100%; min-height: 44px; margin: 0 0 8px 0; padding: 12px; font-size: 16px; }
         .link-input { width: 100%; font-size: 16px; }
         .roster-error-input { min-width: 220px; font-size: 16px; }
@@ -135,7 +138,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261211b</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261211c</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -165,6 +168,17 @@
         <button type="button" id="btn-save-subject">Save subject</button>
     </div>
     <div id="subjectStatus"></div>
+    <div style="margin-top:12px;">
+        <div><strong>Dropdown choices for the staff form</strong></div>
+        <label for="list-counters">Counter Assignment (one per line):</label>
+        <textarea id="list-counters" rows="4" placeholder="Counter 1&#10;Counter 2&#10;Counter 3"></textarea>
+        <label for="list-supervisors">Area Supervisor names (one per line):</label>
+        <textarea id="list-supervisors" rows="3"></textarea>
+        <label for="list-dodms">DO/DM names (one per line):</label>
+        <textarea id="list-dodms" rows="3"></textarea>
+        <button type="button" id="btn-save-lists">Save dropdown choices</button>
+        <div id="listStatus"></div>
+    </div>
     <div id="rosterStatus"></div>
 </div>
 
@@ -315,6 +329,7 @@ var clearedSupervisor = false;
 var clearedManager = false;
 var backendSupportsNewActions = false;
 var backendSupportsRosterDescriptions = false;
+var backendSupportsLists = false;
 var pendingListStatus = '';
 // Staff No. -> latest error report photo, used by the Open / Copy link buttons.
 var reportPhotos = {};
@@ -463,7 +478,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261210c';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261211a';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
@@ -569,17 +584,50 @@ function handleSettings(data) {
     }
     backendSupportsNewActions = Object.prototype.hasOwnProperty.call(data, 'subject');
     backendSupportsRosterDescriptions = data.rosterDescriptions === true;
+    backendSupportsLists = Array.isArray(data.counters);
     if (!backendSupportsNewActions || !backendSupportsRosterDescriptions) {
         setSubjectStatus('Backend update needed before saving a subject or error descriptions.');
         return;
     }
     document.getElementById('default-subject').value = data.subject || '';
+    document.getElementById('list-counters').value = (data.counters || []).join('\n');
+    document.getElementById('list-supervisors').value = (data.supervisors || []).join('\n');
+    document.getElementById('list-dodms').value = (data.dodms || []).join('\n');
+    if (!backendSupportsLists) {
+        setListStatus('Backend update needed before saving dropdown choices. Redeploy apps-script/Code.gs.');
+    } else {
+        setListStatus('');
+    }
     setSubjectStatus(data.subject ? 'Saved subject loaded.' : '');
 }
 
 function loadSettings() {
     jsonpGet({ action: 'settings' }, handleSettings, function () {
         setSubjectStatus('Could not reach the server.');
+    });
+}
+
+function setListStatus(text) {
+    document.getElementById('listStatus').textContent = text;
+}
+
+function saveLists() {
+    if (!backendSupportsLists) {
+        setListStatus('Please redeploy Code.gs before saving dropdown choices.');
+        return;
+    }
+    var password = document.getElementById('password').value || adminPassword;
+    setListStatus('Saving...');
+    postPayload({
+        action: 'saveSettings',
+        password: password,
+        counters: document.getElementById('list-counters').value,
+        supervisors: document.getElementById('list-supervisors').value,
+        dodms: document.getElementById('list-dodms').value
+    }, function (ok) {
+        setListStatus(ok
+            ? 'Dropdown choices saved. Staff forms will show them immediately.'
+            : 'Could not save dropdown choices.');
     });
 }
 
@@ -1224,8 +1272,8 @@ function openReview(index) {
     var row = allRows[index];
     var pairs = [
         ['Name', row[2] || ''], ['Staff No.', row[3] || ''],
-        ['Shift/Timings', row[4] || ''], ['Counter Assignment', ''],
-        ['Area Supervisor', ''], ['DO/DM', '']
+        ['Shift/Timings', row[4] || ''], ['Counter Assignment', row[15] || ''],
+        ['Area Supervisor', row[16] || ''], ['DO/DM', row[17] || '']
     ];
     var html = '<div class="review-grid">';
     pairs.forEach(function (pair) {
@@ -1411,9 +1459,9 @@ function populatePdfSheet(done) {
     document.getElementById('pdf-name').textContent = row[2] || '';
     document.getElementById('pdf-staff').textContent = row[3] || '';
     document.getElementById('pdf-shift').textContent = row[4] || '';
-    document.getElementById('pdf-counter').textContent = '';
-    document.getElementById('pdf-areasup').textContent = '';
-    document.getElementById('pdf-dodm').textContent = '';
+    document.getElementById('pdf-counter').textContent = row[15] || '';
+    document.getElementById('pdf-areasup').textContent = row[16] || '';
+    document.getElementById('pdf-dodm').textContent = row[17] || '';
     var integrity = row[6] || '';
     document.getElementById('pdf-integrity').textContent = integrity;
     document.getElementById('pdf-integrity-box').style.display = integrity ? '' : 'none';
@@ -1435,6 +1483,9 @@ function populatePdfSheet(done) {
             fitPdfLine('pdf-name');
             fitPdfLine('pdf-staff');
             fitPdfLine('pdf-shift');
+            fitPdfLine('pdf-counter');
+            fitPdfLine('pdf-areasup');
+            fitPdfLine('pdf-dodm');
             fitPdfValue('pdf-integrity-box');
             fitPdfValue('pdf-explanation');
             fitPdfValue('pdf-comments');
@@ -1722,6 +1773,7 @@ document.getElementById('btn-fill-from-reports').addEventListener('click', funct
     fillRosterErrorsFromReports();
 });
 document.getElementById('btn-save-subject').addEventListener('click', saveSubject);
+document.getElementById('btn-save-lists').addEventListener('click', saveLists);
 document.getElementById('btnCsv').addEventListener('click', exportCsv);
 document.getElementById('btn-clear-all').addEventListener('click', clearAllSubmissions);
 document.getElementById('btn-restore-backup').addEventListener('click', openRestoreBackup);
