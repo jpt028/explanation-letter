@@ -111,13 +111,13 @@ The admin page will show each staff member with a **personal link** like:
 Use **Copy** or **Open** to get that staff member's link.
 
 ### 2. Prepare and send the form
-- Open a staff member's personal link. Their **Name**, **Shift**, saved **Subject**, and saved **Data Integrity Error Description** are filled automatically.
-- You can also open the normal form and type a **Staff No.**; the **Name**, **Shift**, saved **Subject**, and saved **Data Integrity Error Description** will be looked up from the uploaded roster.
-- **Subject** and **Data Integrity Error Description** stay blank only if nothing was saved for that staff member.
+- Open a staff member's personal link. Their **Name**, **Shift**, and saved **Data Integrity Error Description** are filled automatically. The saved Subject is still stored for the admin letter, but the form itself no longer shows a Subject field.
+- You can also open the normal form and type a **Staff No.**; the **Name**, **Shift**, and saved **Data Integrity Error Description** will be looked up from the uploaded roster.
+- **Data Integrity Error Description** stays blank only if nothing was saved for that staff member.
 - Send the personal link to that staff member.
 
 ### 3. Staff complete the form
-- Staff check the prefilled Data Integrity Error Description and fill in the Explanation. The subject is already filled if you saved a default subject.
+- Staff check the prefilled Data Integrity Error Description and fill in the Explanation. The screen shows the same official STAFF EXPLANATION sheet that gets printed.
 - Staff draw their signature with touch or mouse. Supervisor and Manager signature fields are no longer shown to staff.
 - Staff tap **Submit** once. The button becomes disabled and a large **SUBMITTED** confirmation appears, so repeated taps do not create duplicate submissions.
 

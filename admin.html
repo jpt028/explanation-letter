@@ -135,7 +135,7 @@
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261210a</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261211a</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -463,7 +463,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261209b';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261210b';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;
