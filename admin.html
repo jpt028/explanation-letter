@@ -134,11 +134,52 @@
         justify-content: center; overflow: hidden;
     }
     #pdfSheet .pdf-sig img { display: block; object-fit: contain; max-width: 100%; max-height: 100%; }
+    /* Flat theme for the app chrome. #pdfSheet styles above are untouched. */
+    :root {
+        --ink: #18232d; --muted: #5a6b78; --line: #dbe3e9; --page: #f4f6f8;
+        --green: #0f6b4f; --green-dark: #0b5340; --blue: #155b8a; --blue-dark: #103f5f;
+    }
+    body { background: var(--page); color: var(--ink); font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    h1 { font-size: 28px; letter-spacing: -0.02em; }
+    .panel, .review { border: 1px solid var(--line); border-radius: 10px; box-shadow: none; }
+    .panel button { border-radius: 8px; background: var(--green); font-weight: 600; }
+    .panel button:hover { background: var(--green-dark); }
+    .panel button.secondary { background: #fff; border: 1px solid #c3d0d8; color: var(--ink); }
+    .panel button.secondary:hover { background: #eef3f6; border-color: #9fb1bd; }
+    .panel button.danger, #btn-clear-all { background: #b3261e; }
+    .panel button.danger:hover, #btn-clear-all:hover:not(:disabled) { background: #8f1d17; }
+    #btn-restore-backup { border-radius: 8px; background: var(--blue); font-weight: 600; }
+    #btn-restore-backup:hover:not(:disabled) { background: var(--blue-dark); }
+    .login input, #default-subject, #list-counters, #list-supervisors, #list-dodms, #review-comments {
+        border-radius: 8px; border: 1px solid #c3d0d8; font-family: inherit; color: var(--ink);
+    }
+    .login input:focus, #default-subject:focus, #list-counters:focus, #list-supervisors:focus, #list-dodms:focus, #review-comments:focus {
+        outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(15,107,79,.16);
+    }
+    .portal-nav a { color: var(--blue); }
+    .portal-nav button { border-radius: 6px; border-color: #c3d0d8; color: var(--ink); }
+    .portal-nav button:hover { background: #eef3f6; }
+    th { background: #edf2f5; color: #52636f; text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
+    th, td { border-color: var(--line); }
+    .thumb { border-radius: 6px; }
+    .overlay { background: rgba(16,24,32,.55); }
+    .dialog { border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 50px rgba(10,20,28,.25); }
+    .dialog-banner { border-radius: 10px 10px 0 0; background: var(--green); letter-spacing: .06em; }
+    .dialog-banner.danger { background: #b3261e; }
+    .dialog button { border-radius: 8px; background: var(--green); font-weight: 600; }
+    .dialog button:hover { background: var(--green-dark); }
+    .clear-btn, .btn-review, .btn-copy, .btn-open, .btn-save-error, .btn-back { background: var(--blue); border-radius: 6px; font-weight: 600; }
+    .btn-review:hover, .btn-copy:hover, .btn-open:hover, .btn-save-error:hover, .btn-back:hover { background: var(--blue-dark); }
+    .btn-delete { border-radius: 6px; background: #b3261e; }
+    .save-btn { border-radius: 8px; background: var(--green); font-weight: 600; }
+    .save-btn:hover:not(:disabled) { background: var(--green-dark); }
+    .existing-signature { border-radius: 6px; }
+    .review-value { border-radius: 6px; border-color: #e3eaee; background: #f8fafb; }
 </style>
 </head>
 <body>
 <h1>Explanation Letters - Admin</h1>
-<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261211c</div>
+<div style="font-size:11px;color:#607d8b;margin:-10px 0 10px;">Admin page version: 20261211d</div>
 <div class="portal-nav">
     <a href="https://jpt028.github.io/">Staff Forms Portal</a>
     <button type="button" id="btn-logout">Log out</button>
@@ -315,7 +356,7 @@
     </div>
 </div>
 
-<script src="config.js?v=20261210a"></script>
+<script src="config.js?v=20261211d"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -478,7 +519,7 @@ function renderTable(rows) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261211a';
+    var link = base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261211b';
     var description = String(row[5] || '');
     if (description) link += '&err=' + encodeURIComponent(description);
     return link;

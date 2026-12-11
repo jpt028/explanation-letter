@@ -108,6 +108,40 @@
     #letterSheet .letter-sig img { display: block; object-fit: contain; max-width: 100%; max-height: 100%; }
     #letterPhotoPages { display: none; }
 
+    /* Flat theme for the page chrome. The official sheet above is unchanged. */
+    body { background: #f4f6f8; color: #18232d; font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .toolbar {
+        gap: 8px;
+        padding: 10px 12px;
+        background: #fff;
+        border-bottom: 1px solid #dbe3e9;
+        box-shadow: none;
+    }
+    .toolbar button {
+        min-height: 42px;
+        padding: 10px 16px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: #fff;
+        color: #18232d;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color .12s ease, border-color .12s ease;
+    }
+    .toolbar button:hover { background: #eef3f6; border-color: #9fb1bd; }
+    #btn-submit { background: #0f6b4f; border-color: #0f6b4f; color: #fff; }
+    #btn-submit:hover { background: #0b5340; border-color: #0b5340; }
+    #btn-print { background: #155b8a; border-color: #155b8a; color: #fff; }
+    #btn-print:hover { background: #103f5f; border-color: #103f5f; }
+    #message { color: #5a6b78; }
+    .overlay { background: rgba(16, 24, 32, 0.55); }
+    .overlay .dialog { border: 1px solid #dbe3e9; border-radius: 10px; box-shadow: 0 18px 50px rgba(10, 20, 28, 0.25); }
+    .overlay .dialog-banner { background: #0f6b4f; border-radius: 8px; letter-spacing: .06em; }
+    .overlay button { background: #0f6b4f; border-radius: 8px; font-weight: 600; }
+    .overlay button:hover { background: #0b5340; }
+
     @media print {
         body { background: #fff; }
         .toolbar, #message { display: none; }
@@ -725,7 +759,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 //# sourceMappingURL=jspdf.umd.min.js.map
 </script>
 
-<script src="config.js?v=20261210a"></script>
+<script src="config.js?v=20261211b"></script>
 <script>
 
 var staffLinkId = getQueryParam('sid');
